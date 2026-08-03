@@ -6,6 +6,7 @@ import { useT, useLang } from '../i18n/i18n.jsx';
 import { meaning, exampleText, rootMeaningText } from '../i18n/content.js';
 import { C, card as cardStyle, primaryBtn, linkBtn, inputStyle, pill, FONT, SPACE } from '../theme.js';
 import { ROOT_KEYS } from '../data/rootFamilies.js';
+import { vocabImageUrl } from '../utils/vocabImage.js';
 
 // Der Wurzel-Explorer-Prototyp kennt bisher nur die Wurzeln aus
 // rootFamilies.js. Der Einstiegslink erscheint deshalb nur für Karten mit
@@ -20,6 +21,33 @@ function ArabicWord({ card, harakat }) {
   return (
     <div dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arXl, lineHeight: 1.5, paddingTop: 6 }}>
       {harakat ? card.ar : card.bare}
+    </div>
+  );
+}
+
+// Bebilderung der Bedeutung. WANN das gerendert werden darf, entscheidet der
+// Aufrufer, nicht diese Komponente — beim Erkennen (Arabisch -> Bedeutung)
+// wäre das Bild vor dem Aufdecken die Antwort und würde den Abruf aushebeln,
+// beim Produzieren (Bedeutung -> Arabisch) ist es dagegen nur eine Umschrift
+// der Frage und darf sofort stehen. Siehe die beiden Karten-Komponenten.
+function VocabImage({ card, show }) {
+  const lang = useLang();
+  const src = show ? vocabImageUrl(card) : null;
+  if (!src) return null;
+  return (
+    <div style={{
+      // Feste Proportion: die Karte darf beim Aufdecken nicht springen, auch
+      // nicht in der Zehntelsekunde bevor das Bild dekodiert ist.
+      aspectRatio: '4 / 3', maxWidth: 260, margin: `0 auto ${SPACE.md}`,
+      borderRadius: 12, overflow: 'hidden', backgroundColor: C.surfaceMuted,
+    }}>
+      <img
+        src={src}
+        alt={meaning(card, lang)}
+        loading="lazy"
+        decoding="async"
+        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+      />
     </div>
   );
 }
@@ -82,7 +110,7 @@ function Example({ card }) {
 // then self-grade. `onReveal` flips the parent into its grade-buttons state;
 // the typed verdict is a hint, the grade stays the learner's call (FSRS is
 // self-graded throughout the app).
-function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboard, onToggleKeyboard, onExploreRoot }) {
+function ProductionCard({ card, harakat, images, revealed, onReveal, family, showKeyboard, onToggleKeyboard, onExploreRoot }) {
   const { t } = useT();
   const lang = useLang();
   const [input, setInput] = useState('');
@@ -129,6 +157,9 @@ function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboar
     // keyboard toggle, (keyboard), then the check button underneath.
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+        {/* Darf hier vor dem Aufdecken stehen: gesucht ist das arabische Wort,
+            das Bild zeigt nur die schon sichtbare Bedeutung. */}
+        <VocabImage card={card} show={images} />
         <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, marginBottom: SPACE.xs }}>{meaning(card, lang)}</div>
         <input
           ref={inputRef}
@@ -162,6 +193,7 @@ function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboar
   const verdict = input.trim() ? (correct ? 'correct' : 'wrong') : null;
   return (
     <div className="fade-in">
+      <VocabImage card={card} show={images} />
       <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, marginBottom: SPACE.md }}>{meaning(card, lang)}</div>
       {verdict && (
         <div style={{ fontSize: FONT.base, fontWeight: 600, color: VERDICT_COLOR[verdict], marginBottom: SPACE.md }}>
@@ -179,7 +211,7 @@ function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboar
 }
 
 // The Arabic -> German prompt: see the word, recall the meaning, self-grade.
-function RecognitionCard({ card, harakat, revealed, onReveal, family, onExploreRoot }) {
+function RecognitionCard({ card, harakat, images, revealed, onReveal, family, onExploreRoot }) {
   const { t } = useT();
   const lang = useLang();
   return (
@@ -189,6 +221,8 @@ function RecognitionCard({ card, harakat, revealed, onReveal, family, onExploreR
         <button onClick={onReveal} style={{ ...primaryBtn, marginTop: 16 }}>{t('flashcard.showMeaning')}</button>
       ) : (
         <div className="fade-in" style={{ marginTop: 16 }}>
+          {/* Bewusst erst hier: vor dem Aufdecken wäre das Bild die Antwort. */}
+          <VocabImage card={card} show={images} />
           <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, marginBottom: SPACE.md }}>{meaning(card, lang)}</div>
           <RootFamily card={card} family={family} onExploreRoot={onExploreRoot} />
           <Example card={card} />
@@ -199,7 +233,7 @@ function RecognitionCard({ card, harakat, revealed, onReveal, family, onExploreR
 }
 
 // One vocabulary card, direction-aware. See the two card components above.
-export default function Flashcard({ card, direction, harakat, revealed, onReveal, family, showKeyboard, onToggleKeyboard, onExploreRoot }) {
+export default function Flashcard({ card, direction, harakat, images, revealed, onReveal, family, showKeyboard, onToggleKeyboard, onExploreRoot }) {
   const { t } = useT();
   const badgeColor = BADGE_COLOR[direction];
   const badgeLabel = direction === 'production' ? t('flashcard.badgeProduction') : t('flashcard.badgeRecognition');
@@ -221,7 +255,7 @@ export default function Flashcard({ card, direction, harakat, revealed, onReveal
         </div>
       )}
       <Card
-        card={card} harakat={harakat} revealed={revealed} onReveal={onReveal} family={family}
+        card={card} harakat={harakat} images={images} revealed={revealed} onReveal={onReveal} family={family}
         showKeyboard={showKeyboard} onToggleKeyboard={onToggleKeyboard} onExploreRoot={onExploreRoot}
       />
     </div>

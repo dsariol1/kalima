@@ -19,6 +19,8 @@ export const en = {
     settingsAria: 'Settings',
     harakatOn: 'Harakat on',
     harakatOff: 'Harakat off',
+    imagesOn: 'Hide images',
+    imagesOff: 'Show images',
   },
 
   settings: {

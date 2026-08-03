@@ -14,6 +14,11 @@
 // Bilingual: German (de/unitDe/rootMeaning/example.de) plus English twins
 // (en/unitEn/rootMeaningEn/example.en). The meaning language follows the app
 // language; the special chapter sorting in books.js keys off the German name.
+//
+// Optionales `image`: Dateiname in public/img/vocab/, angezeigt wenn der
+// Nutzer den Bild-Toggle aktiviert (src/utils/vocabImage.js). Fehlt bei den
+// meisten Wörtern und soll das auch — Partikeln und Funktionswörter lassen
+// sich nicht sinnvoll bebildern; ohne Feld rendert schlicht kein Bild.
 
 export const abyBook1 = [
   // ---- Unit 1: Begrüssung & Vorstellung ----
@@ -192,9 +197,11 @@ export const abyBook1 = [
     example: { ar: 'نَأْكُلُ الْأَرُزَّ', de: 'Wir essen Reis.', en: 'We eat rice.' } },
   { id: 'aby-food-3', bookId: 'aby-1', unit: 'essen-trinken', unitDe: 'Essen & Trinken', unitEn: 'Food & Drink', pos: 'noun',
     root: ['س', 'م', 'ك'], rootMeaning: 'Fisch, Dicke', rootMeaningEn: 'fish, thickness', ar: 'سَمَك', bare: 'سمك', translit: '', de: 'Fisch', en: 'fish',
+    image: 'aby-food-3.svg',
     example: { ar: 'السَّمَكُ لَذِيذ', de: 'Der Fisch ist lecker.', en: 'The fish is delicious.' } },
   { id: 'aby-food-4', bookId: 'aby-1', unit: 'essen-trinken', unitDe: 'Essen & Trinken', unitEn: 'Food & Drink', pos: 'noun',
     root: ['خ', 'ب', 'ز'], rootMeaning: 'Brot backen', rootMeaningEn: 'to bake bread', ar: 'خُبْز', bare: 'خبز', translit: '', de: 'Brot', en: 'bread',
+    image: 'aby-food-4.svg',
     example: { ar: 'أَشْتَرِي خُبْزًا', de: 'Ich kaufe Brot.', en: 'I buy bread.' } },
   { id: 'aby-food-5', bookId: 'aby-1', unit: 'essen-trinken', unitDe: 'Essen & Trinken', unitEn: 'Food & Drink', pos: 'verb',
     root: ['أ', 'ك', 'ل'], rootMeaning: 'essen', rootMeaningEn: 'to eat', ar: 'يَأْكُل', bare: 'يأكل', translit: '', de: 'Er isst', en: 'he eats',
@@ -240,6 +247,7 @@ export const abyBook1 = [
     example: { ar: 'أَشْرَبُ الْمَاءَ', de: 'Ich trinke Wasser.', en: 'I drink water.' } },
   { id: 'aby-food-19', bookId: 'aby-1', unit: 'essen-trinken', unitDe: 'Essen & Trinken', unitEn: 'Food & Drink', pos: 'noun',
     root: ['ق', 'ه', 'و'], rootMeaning: 'keinen Appetit haben', rootMeaningEn: 'to lack appetite', ar: 'قَهْوَة', bare: 'قهوة', translit: '', de: 'Kaffee', en: 'coffee',
+    image: 'aby-food-19.svg',
     example: { ar: 'أُحِبُّ الْقَهْوَةَ', de: 'Ich mag Kaffee.', en: 'I like coffee.' } },
   { id: 'aby-food-20', bookId: 'aby-1', unit: 'essen-trinken', unitDe: 'Essen & Trinken', unitEn: 'Food & Drink', pos: 'noun',
     root: null, ar: 'شَاي', bare: 'شاي', translit: '', de: 'Tee', en: 'tea',
@@ -255,6 +263,7 @@ export const abyBook1 = [
     example: { ar: 'التَّمْرُ حُلْو', de: 'Datteln sind süss.', en: 'Dates are sweet.' } },
   { id: 'aby-food-24', bookId: 'aby-1', unit: 'essen-trinken', unitDe: 'Essen & Trinken', unitEn: 'Food & Drink', pos: 'noun',
     root: ['ع', 'ن', 'ب'], rootMeaning: 'Traube', rootMeaningEn: 'grape', ar: 'عِنَب', bare: 'عنب', translit: '', de: 'Weintrauben', en: 'grapes',
+    image: 'aby-food-24.svg',
     example: { ar: 'أَشْتَرِي عِنَبًا', de: 'Ich kaufe Weintrauben.', en: 'I buy grapes.' } },
   { id: 'aby-food-25', bookId: 'aby-1', unit: 'essen-trinken', unitDe: 'Essen & Trinken', unitEn: 'Food & Drink', pos: 'noun',
     root: ['ط', 'ع', 'م'], rootMeaning: 'essen, schmecken', rootMeaningEn: 'to eat, to taste', ar: 'طَعَام', bare: 'طعام', translit: '', de: 'Essen, Speise', en: 'food, meal',

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { ArrowLeft, Settings as SettingsIcon } from 'lucide-react';
+import { ArrowLeft, Settings as SettingsIcon, Image as ImageIcon, ImageOff } from 'lucide-react';
 import { buildBookTree } from './data/books.js';
 import { cardId, countDueFresh, isUnlocked } from './srs/cards.js';
 import { loadProgress, loadCustomVocab, addCustomVocab, addCustomVocabMany, exportAll, importAll, getSetting, setSetting, reviewsToday, currentStreak } from './db/db.js';
@@ -31,6 +31,9 @@ export default function App() {
   const [progressMap, setProgressMap] = useState(null);
   const [customVocab, setCustomVocab] = useState([]);
   const [harakat, setHarakat] = useState(true);
+  // Bebilderung der Karten. Default aus: erst ein Bruchteil der Vokabeln hat
+  // ein Bild, und der Abruf soll die Standarderfahrung bleiben.
+  const [images, setImages] = useState(false);
   const [view, setView] = useState('home');
   const [scope, setScope] = useState(null);
   // Overlay statt eigener View: bleibt unabhängig davon offenbar/schliessbar,
@@ -57,7 +60,7 @@ export default function App() {
   // Kompletter Zustand aus Dexie. Wird beim Mount geladen und nach einem Sync,
   // der Remote-Änderungen gezogen hat, erneut ausgeführt (onSynced).
   const loadAll = useCallback(async () => {
-    const [p, c, r, n, t, h, l] = await Promise.all([
+    const [p, c, r, n, t, h, l, img] = await Promise.all([
       loadProgress(),
       loadCustomVocab(),
       getSetting('retention', DEFAULT_RETENTION),
@@ -65,6 +68,7 @@ export default function App() {
       getSetting('theme', 'system'),
       getSetting('harakat', true),
       getSetting('lang', DEFAULT_LANG),
+      getSetting('images', false),
     ]);
     setProgressMap(p);
     setCustomVocab(c);
@@ -74,6 +78,7 @@ export default function App() {
     setThemeState(t);
     setHarakat(h);
     setLangState(l);
+    setImages(img);
   }, []);
 
   useEffect(() => { loadAll(); }, [loadAll]);
@@ -234,6 +239,13 @@ export default function App() {
     });
   }, []);
 
+  const handleImagesChange = useCallback(() => {
+    setImages((v) => {
+      setSetting('images', !v);
+      return !v;
+    });
+  }, []);
+
   // Pflicht-Gate: ohne Anmeldung nichts als der Login-Screen. Steht bewusst vor
   // dem Lade-Guard — alles darunter läuft nur authentifiziert (keine dualen
   // Gast-/Konto-Pfade).
@@ -263,20 +275,40 @@ export default function App() {
           <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.h2, fontWeight: 700, color: C.text, lineHeight: 1 }}>
             Kalima<span style={{ color: C.gold }}>+</span>
           </div>
-          {/* Harakat toggle only matters while a word is being quizzed. */}
+          {/* Beide Schalter zählen nur, solange ein Wort abgefragt wird. Der
+              Bild-Schalter ist bewusst ein Icon statt eines zweiten Text-Pills:
+              nebeneinander würden zwei Pills den Header auf schmalen Telefonen
+              in die Wortmarke drücken. */}
           {view === 'review' && (
-            <button
-              onClick={handleHarakatChange}
-              aria-pressed={harakat}
-              style={{
-                fontFamily: 'inherit', fontSize: FONT.xs, fontWeight: 500,
-                background: harakat ? C.primarySoft : 'transparent',
-                border: `1px solid ${harakat ? C.primary : C.border}`, borderRadius: 999, padding: '6px 12px',
-                color: harakat ? C.primary : C.textSoft, cursor: 'pointer', minHeight: 32,
-              }}
-            >
-              {harakat ? t('header.harakatOn') : t('header.harakatOff')}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: SPACE.sm }}>
+              <button
+                onClick={handleHarakatChange}
+                aria-pressed={harakat}
+                style={{
+                  fontFamily: 'inherit', fontSize: FONT.xs, fontWeight: 500,
+                  background: harakat ? C.primarySoft : 'transparent',
+                  border: `1px solid ${harakat ? C.primary : C.border}`, borderRadius: 999, padding: '6px 12px',
+                  color: harakat ? C.primary : C.textSoft, cursor: 'pointer', minHeight: 32,
+                }}
+              >
+                {harakat ? t('header.harakatOn') : t('header.harakatOff')}
+              </button>
+              <button
+                onClick={handleImagesChange}
+                aria-pressed={images}
+                aria-label={images ? t('header.imagesOn') : t('header.imagesOff')}
+                title={images ? t('header.imagesOn') : t('header.imagesOff')}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  width: 34, height: 34, borderRadius: 999,
+                  background: images ? C.primarySoft : 'transparent',
+                  border: `1px solid ${images ? C.primary : C.border}`,
+                  color: images ? C.primary : C.textSoft, cursor: 'pointer', flexShrink: 0,
+                }}
+              >
+                {images ? <ImageIcon size={16} /> : <ImageOff size={16} />}
+              </button>
+            </div>
           )}
           {view === 'home' && (
             <button
@@ -376,6 +408,7 @@ export default function App() {
             progressMap={progressMap}
             customVocab={customVocab}
             harakat={harakat}
+            images={images}
             newPerSession={newPerSession}
             onProgressChange={handleProgressChange}
             onExit={() => setView('bookDetail')}
