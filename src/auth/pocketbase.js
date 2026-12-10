@@ -30,11 +30,9 @@ const baseUrl = import.meta.env.VITE_POCKETBASE_URL;
 
 export const pb = new PocketBase(baseUrl, authStore);
 
-// Warnung statt stiller Fehlschlag, falls die Env-Variable im Build fehlt.
-if (!baseUrl) {
-  // eslint-disable-next-line no-console
-  console.warn('VITE_POCKETBASE_URL ist nicht gesetzt — Login/Sync ist deaktiviert.');
-}
+// Ohne Backend-URL läuft die App rein lokal: kein Login, kein Sync, Sicherung
+// über Export/Import. Mit URL sind Login und Sync aktiv.
+export const backendEnabled = Boolean(baseUrl);
 
 // --- Auth-Aktionen ---
 

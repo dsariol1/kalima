@@ -16,7 +16,7 @@ import BackupControls from './components/BackupControls.jsx';
 import Settings from './components/Settings.jsx';
 import RootExplorer from './components/RootExplorer.jsx';
 import Login from './components/Login.jsx';
-import { pb, logout, changePassword } from './auth/pocketbase.js';
+import { pb, logout, changePassword, backendEnabled } from './auth/pocketbase.js';
 import { useSync } from './hooks/useSync.js';
 import { flushBeforeLogout } from './db/sync.js';
 import { LangProvider, DEFAULT_LANG, makeT } from './i18n/i18n.jsx';
@@ -56,8 +56,9 @@ export default function App() {
   // Anzeigesprache 'de' | 'en'. Schaltet UI-Chrome UND Bedeutungssprache der
   // Vokabeln (ein Schalter für beides). Persistiert wie theme.
   const [lang, setLangState] = useState(DEFAULT_LANG);
-  // Pflicht-Login: bis ein gültiger Auth-Token da ist, rendert nur der
-  // Login-Screen. pb.authStore ist über Dexie persistiert (auth/pocketbase.js).
+  // Mit Backend Pflicht-Login: bis ein gültiger Auth-Token da ist, rendert nur
+  // der Login-Screen. Ohne Backend (keine VITE_POCKETBASE_URL) gibt es keinen
+  // Login, die App läuft rein lokal. pb.authStore ist über Dexie persistiert (auth/pocketbase.js).
   const [authed, setAuthed] = useState(pb.authStore.isValid);
 
   // Kompletter Zustand aus Dexie. Wird beim Mount geladen und nach einem Sync,
@@ -90,7 +91,7 @@ export default function App() {
   useEffect(() => pb.authStore.onChange(() => setAuthed(pb.authStore.isValid)), []);
 
   // Hintergrund-Sync, sobald eingeloggt. Zieht Pull Änderungen, lädt loadAll neu.
-  const sync = useSync({ enabled: authed, onSynced: loadAll });
+  const sync = useSync({ enabled: backendEnabled && authed, onSynced: loadAll });
 
   useEffect(() => {
     if (theme === 'system') {
@@ -283,12 +284,11 @@ export default function App() {
     });
   }, []);
 
-  // Pflicht-Gate: ohne Anmeldung nichts als der Login-Screen. Steht bewusst vor
-  // dem Lade-Guard — alles darunter läuft nur authentifiziert (keine dualen
-  // Gast-/Konto-Pfade).
+  // Pflicht-Gate (nur mit Backend): ohne Anmeldung nichts als der Login-Screen.
+  // Steht bewusst vor dem Lade-Guard. Ohne Backend gibt es nur den lokalen Pfad.
   const { t } = makeT(lang);
 
-  if (!authed) {
+  if (backendEnabled && !authed) {
     return <LangProvider lang={lang}><Login /></LangProvider>;
   }
 
@@ -401,8 +401,8 @@ export default function App() {
                 syncStatus={sync.status}
                 lastSyncedAt={sync.lastSyncedAt}
                 userEmail={pb.authStore.record?.email}
-                onLogout={handleLogout}
-                onChangePassword={pb.authStore.isValid ? changePassword : undefined}
+                onLogout={backendEnabled ? handleLogout : undefined}
+                onChangePassword={backendEnabled && pb.authStore.isValid ? changePassword : undefined}
               />
               <BackupControls onExport={handleExport} onImport={handleImport} />
             </div>
