@@ -18,35 +18,35 @@ import RootExplorer from './components/RootExplorer.jsx';
 import Login from './components/Login.jsx';
 import { pb, logout, changePassword, backendEnabled } from './auth/pocketbase.js';
 import { useSync } from './hooks/useSync.js';
+import { useHashRoute, paths } from './hooks/useHashRoute.js';
 import { flushBeforeLogout } from './db/sync.js';
 import { LangProvider, DEFAULT_LANG, makeT } from './i18n/i18n.jsx';
 import { bookTitle } from './i18n/content.js';
 import { C, card, backBtn, FONT, SPACE } from './theme.js';
 
-// Top-level state machine: 'home' (Dashboard mit Lernwerkzeugen) ->
-// 'books' (Karteikarten-Tool) -> 'bookDetail' -> 'review' | 'add' | 'bulkAdd';
-// 'home' -> 'quiz'; 'settings' is reached via the header gear (nur auf 'home').
-// Loads progress and custom vocab from IndexedDB once, then hands slices to
+// Screens: 'home' (Dashboard mit Lernwerkzeugen) -> 'books' (Karteikarten-Tool)
+// -> 'bookDetail' -> 'review' | 'add' | 'bulkAdd'; 'home' -> 'quiz' | 'settings'.
+// Which screen is shown comes from the URL (hooks/useHashRoute.js). Loads progress and custom vocab from IndexedDB once, then hands slices to
 // each screen.
 export default function App() {
   const [progressMap, setProgressMap] = useState(null);
   const [customVocab, setCustomVocab] = useState([]);
   const [harakat, setHarakat] = useState(true);
-  const [view, setView] = useState('home');
-  const [scope, setScope] = useState(null);
-  // Overlay statt eigener View: bleibt unabhängig davon offenbar/schliessbar,
-  // welche View gerade aktiv ist — insbesondere darf eine laufende
-  // ReviewSession beim Öffnen nicht unmounten (sonst geht der Fortschritt
-  // der aktuellen Runde verloren).
-  const [explorer, setExplorer] = useState(null); // { rootKey, ar } | null
-  const [selectedBookId, setSelectedBookId] = useState(null);
+  // Screen, book and round scope come from the URL. The root explorer is an
+  // overlay with its own history entry (explorer = { rootKey, ar } | null):
+  // opening it must not unmount a running ReviewSession, or the round's
+  // progress would be lost.
+  const { route, explorer, seq, navigate, goBack, openExplorer } = useHashRoute();
+  const view = route.view;
   const [retention, setRetentionState] = useState(DEFAULT_RETENTION);
   const [newPerSession, setNewPerSession] = useState(DEFAULT_NEW_PER_SESSION);
   // "Nur Erkennen": Produzieren-Karten (Deutsch → Arabisch) komplett aus.
   const [recognitionOnly, setRecognitionOnly] = useState(false);
-  // Heute schon eingeführte neue Karten je Richtung — beim Start jeder Runde
-  // aus dem Review-Log geholt, damit das Limit pro Tag statt pro Runde gilt.
-  const [newToday, setNewToday] = useState(null);
+  // Heute schon eingeführte neue Karten je Richtung — bei jedem Betreten von
+  // Startseite, Buch oder Runde aus dem Review-Log geholt, damit das Limit pro
+  // Tag statt pro Runde gilt. `seq` = zu welchem Screen-Eintrag der Wert gehört.
+  const [newTodayState, setNewTodayState] = useState(null); // { seq, counts }
+  const newToday = newTodayState?.counts ?? null;
   const [doneToday, setDoneToday] = useState(0);
   const [streak, setStreak] = useState(0);
   // 'system' | 'light' | 'dark'. 'system' sets no override — the CSS
@@ -144,10 +144,28 @@ export default function App() {
     })();
   }, [view]);
 
+  // Book with a learning plan (Quran Top 500): the dashboard shows today's
+  // round for it and starts it directly (/today), without the book list.
+  const planBook = useMemo(() => tree.find((b) => b.plan) || null, [tree]);
+
+  const selectedBookId = route.today ? planBook?.id : route.bookId;
   const selectedBook = useMemo(
     () => tree.find((b) => b.id === selectedBookId) || null,
     [tree, selectedBookId]
   );
+  const scopeBookId = view === 'review' ? selectedBook?.id : undefined;
+  const scope = useMemo(
+    () => (scopeBookId ? { bookId: scopeBookId, unitId: route.unitId, fromHome: !!route.today } : null),
+    [scopeBookId, route.unitId, route.today]
+  );
+
+  // Unknown URL, book or chapter: back to the start page.
+  const unknownUnit = route.unitId && selectedBook && !selectedBook.units.some((u) => u.id === route.unitId);
+  const routeInvalid = progressMap !== null
+    && (view === 'notFound' || (selectedBookId !== undefined && !selectedBook) || unknownUnit);
+  useEffect(() => {
+    if (routeInvalid) navigate(paths.home(), { replace: true });
+  }, [routeInvalid, navigate]);
 
   // `cardId` is the composite `${vocabId}::${direction}` key from useReview/db.
   const handleProgressChange = useCallback((cardId, card) => {
@@ -157,21 +175,20 @@ export default function App() {
   // Remaining new-card budget per direction for today — the book screen shows
   // what a round would really introduce, not every unseen card. Reloaded on
   // each visit, since a round or a sync may have used part of it.
+  // A review round only starts once the count for this very entry is loaded
+  // (see render below), so it never uses a stale budget.
   useEffect(() => {
-    if (view !== 'bookDetail' && view !== 'home') return;
+    if (view !== 'bookDetail' && view !== 'home' && view !== 'review') return;
     let cancelled = false;
-    newCardsToday().then((n) => { if (!cancelled) setNewToday(n); });
+    newCardsToday().then((counts) => { if (!cancelled) setNewTodayState({ seq, counts }); });
     return () => { cancelled = true; };
-  }, [view]);
+  }, [view, seq]);
 
   const newBudget = useMemo(() => newToday && {
     recognition: Math.max(0, newPerSession - (newToday.recognition || 0)),
     production: Math.max(0, newPerSession - (newToday.production || 0)),
   }, [newToday, newPerSession]);
 
-  // Book with a learning plan (Quran Top 500): the dashboard shows today's
-  // round for it and starts it directly, without going through the book list.
-  const planBook = useMemo(() => tree.find((b) => b.plan) || null, [tree]);
   const todayPlan = useMemo(() => {
     if (!planBook || !progressMap) return null;
     const counts = countDueFresh(planBook.units.flatMap((u) => u.items), progressMap, directions);
@@ -185,7 +202,7 @@ export default function App() {
   }, [planBook, progressMap, directions, newBudget]);
 
   // Each screen change starts at the top, not at the previous scroll position.
-  useEffect(() => { window.scrollTo(0, 0); }, [view]);
+  useEffect(() => { window.scrollTo(0, 0); }, [seq]);
 
   // Abmelden: erst letzte Änderungen hochladen, dann bestätigen lassen, dann
   // lokale Kontodaten löschen — sonst sähe (und migrierte) das nächste Konto
@@ -199,25 +216,19 @@ export default function App() {
     if (!window.confirm(msg)) return;
     await clearLocalData();
     logout();
-    setView('home');
-    setSelectedBookId(null);
-    setScope(null);
+    navigate(paths.home(), { replace: true });
     await loadAll();
-  }, [lang, loadAll]);
+  }, [lang, loadAll, navigate]);
 
-  const startReview = useCallback(async (s) => {
-    setNewToday(await newCardsToday());
-    setScope(s);
-    setView('review');
-  }, []);
+  const startReview = useCallback((s) => navigate(paths.review(s.bookId, s.unitId)), [navigate]);
 
   // Einstieg in den Wurzel-Explorer, wahlweise von einer Flashcard aus
   // zentriert auf deren Wurzel + Wort (rootKey/ar — Prototyp kennt nur vier
   // Wurzeln, trifft eine Karte keine davon, zeigt der Explorer seinen
   // Standard-Einstieg). Öffnet als Overlay, kein View-Wechsel.
   const openRootExplorer = useCallback((rootKey = null, ar = null) => {
-    setExplorer({ rootKey, ar });
-  }, []);
+    openExplorer({ rootKey, ar });
+  }, [openExplorer]);
 
   const learnWordFromExplorer = useCallback(async (entry) => {
     await addCustomVocab(entry);
@@ -240,14 +251,14 @@ export default function App() {
   const saveWord = useCallback(async (entry) => {
     await addCustomVocab(entry);
     setCustomVocab((v) => [...v, entry]);
-    setView('bookDetail');
-  }, []);
+    goBack(paths.book(selectedBookId));
+  }, [goBack, selectedBookId]);
 
   const saveBulkWords = useCallback(async (entries) => {
     await addCustomVocabMany(entries);
     setCustomVocab((v) => [...v, ...entries]);
-    setView('bookDetail');
-  }, []);
+    goBack(paths.book(selectedBookId));
+  }, [goBack, selectedBookId]);
 
   const handleExport = useCallback(async () => {
     const data = await exportAll();
@@ -348,7 +359,7 @@ export default function App() {
           )}
           {view === 'home' && (
             <button
-              onClick={() => setView('settings')}
+              onClick={() => navigate(paths.settings())}
               aria-label={t('header.settingsAria')}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -368,16 +379,16 @@ export default function App() {
             streak={streak}
             quizPoolSize={quizPoolSize}
             todayPlan={todayPlan}
-            onStartToday={() => { setSelectedBookId(planBook.id); startReview({ bookId: planBook.id, fromHome: true }); }}
-            onOpenFlashcards={() => setView('books')}
-            onOpenQuiz={() => setView('quiz')}
+            onStartToday={() => navigate(paths.today())}
+            onOpenFlashcards={() => navigate(paths.books())}
+            onOpenQuiz={() => navigate(paths.quiz())}
             onOpenExplorer={() => openRootExplorer()}
           />
         )}
 
         {view === 'books' && (
           <>
-            <button onClick={() => setView('home')} style={{ ...backBtn, marginBottom: '1rem' }}>
+            <button onClick={() => goBack(paths.home())} style={{ ...backBtn, marginBottom: '1rem' }}>
               <ArrowLeft size={15} /> {t('common.start')}
             </button>
             <div style={{ fontSize: FONT.sm, fontWeight: 500, color: C.textSoft, marginBottom: SPACE.sm }}>{t('nav.books')}</div>
@@ -385,7 +396,7 @@ export default function App() {
               tree={tree}
               progressMap={progressMap}
               directions={directions}
-              onSelectBook={(bookId) => { setSelectedBookId(bookId); setView('bookDetail'); }}
+              onSelectBook={(bookId) => navigate(paths.book(bookId))}
             />
           </>
         )}
@@ -395,14 +406,14 @@ export default function App() {
             allItems={allItems}
             progressMap={progressMap}
             recognitionOnly={recognitionOnly}
-            onExit={() => setView('home')}
-            onGoFlashcards={() => setView('books')}
+            onExit={() => goBack(paths.home())}
+            onGoFlashcards={() => navigate(paths.books())}
           />
         )}
 
         {view === 'settings' && (
           <>
-            <button onClick={() => setView('home')} style={{ ...backBtn, marginBottom: '1rem' }}>
+            <button onClick={() => goBack(paths.home())} style={{ ...backBtn, marginBottom: '1rem' }}>
               <ArrowLeft size={15} /> {t('common.start')}
             </button>
             <div style={{ ...card, padding: '1.25rem' }}>
@@ -438,14 +449,15 @@ export default function App() {
             directions={directions}
             newBudget={newBudget}
             onStart={startReview}
-            onAddWord={() => setView('add')}
-            onBulkAddWords={() => setView('bulkAdd')}
-            onBack={() => setView('books')}
+            onAddWord={() => navigate(paths.add(selectedBook.id))}
+            onBulkAddWords={() => navigate(paths.bulkAdd(selectedBook.id))}
+            onBack={() => goBack(paths.books())}
           />
         )}
 
-        {view === 'review' && scope && (
+        {view === 'review' && scope && newTodayState?.seq === seq && (
           <ReviewSession
+            key={seq}
             scope={scope}
             scopeLabel={scopeLabel}
             exitLabel={scope.fromHome ? t('common.start') : selectedBook ? bookTitle(selectedBook, lang) : t('common.book')}
@@ -457,7 +469,7 @@ export default function App() {
             newToday={newToday}
             directions={directions}
             onProgressChange={handleProgressChange}
-            onExit={() => setView(scope.fromHome ? 'home' : 'bookDetail')}
+            onExit={() => goBack(scope.fromHome ? paths.home() : paths.book(scope.bookId))}
             onExploreRoot={openRootExplorer}
           />
         )}
@@ -468,7 +480,7 @@ export default function App() {
             units={selectedBook ? selectedBook.units : []}
             exitLabel={selectedBook ? bookTitle(selectedBook, lang) : t('common.book')}
             onSave={saveWord}
-            onCancel={() => setView('bookDetail')}
+            onCancel={() => goBack(paths.book(selectedBookId))}
           />
         )}
 
@@ -478,7 +490,7 @@ export default function App() {
             units={selectedBook ? selectedBook.units : []}
             exitLabel={selectedBook ? bookTitle(selectedBook, lang) : t('common.book')}
             onSave={saveBulkWords}
-            onCancel={() => setView('bookDetail')}
+            onCancel={() => goBack(paths.book(selectedBookId))}
           />
         )}
       </div>
@@ -499,7 +511,7 @@ export default function App() {
               initialCenterAr={explorer.ar}
               customVocab={customVocab}
               onLearnWord={learnWordFromExplorer}
-              onBack={() => setExplorer(null)}
+              onBack={() => window.history.back()}
             />
           </div>
         </div>
