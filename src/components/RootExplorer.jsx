@@ -638,7 +638,7 @@ export default function RootExplorer({ onBack, initialRootKey, initialCenterAr, 
                     position: 'absolute', left: '50%', top: '50%',
                     transform: 'translate(-50%, -50%)',
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-                    background: C.primary, color: '#FFFFFF', borderRadius: 16,
+                    background: C.primary, color: C.onPrimary, borderRadius: 16,
                     padding: '12px 18px', boxShadow: '0 4px 14px rgba(15,118,110,0.35)',
                     transition: 'transform 0.5s ease',
                   }}
@@ -649,7 +649,7 @@ export default function RootExplorer({ onBack, initialRootKey, initialCenterAr, 
                       style={{ position: 'absolute', top: -6, insetInlineEnd: -6, background: C.surface, borderRadius: 999 }}
                     />
                   )}
-                  <RootedWord segments={center.segments} size={30} rootColor="#FFFFFF" patternColor="#FFFFFF" patternOpacity={0.55} />
+                  <RootedWord segments={center.segments} size={30} rootColor={C.onPrimary} patternColor={C.onPrimary} patternOpacity={0.55} />
                   <span style={{ fontSize: 12 }}>{meaning(center, lang)}</span>
                   <span dir="rtl" lang="ar" style={{ fontSize: 11, opacity: 0.75 }}>{center.pattern}</span>
                 </div>

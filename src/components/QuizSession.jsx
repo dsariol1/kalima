@@ -23,14 +23,15 @@ function shuffle(arr) {
   return a;
 }
 
-// Eine Runde vorab: N Targets ohne Wiederholung, Richtung je Frage zufällig.
+// Eine Runde vorab: N Targets ohne Wiederholung, Richtung je Frage zufällig —
+// im Modus "Nur Erkennen" immer Arabisch → Bedeutung.
 // Distraktoren gestuft (gleiches Buch + Wortart → gleiches Buch → Rest),
 // dedupliziert auf den ANTWORTTEXT (de bzw. bare) — Synonyme über Bücher
 // hinweg dürfen nie als zwei identisch lautende Optionen auftauchen.
-function buildRound(pool, lang) {
+function buildRound(pool, lang, recognitionOnly) {
   const targets = shuffle(pool).slice(0, Math.min(ROUND_LENGTH, pool.length));
   return targets.map((target) => {
-    const direction = Math.random() < 0.5 ? 'ar2de' : 'de2ar';
+    const direction = recognitionOnly || Math.random() < 0.5 ? 'ar2de' : 'de2ar';
     const answerText = (w) => (direction === 'ar2de' ? meaning(w, lang) : w.bare);
     const rest = pool.filter((w) => w.id !== target.id);
     const buckets = [
@@ -63,7 +64,7 @@ function resultKey(correct, total) {
   return 'quiz.result.keepGoing';
 }
 
-export default function QuizSession({ allItems, progressMap, onExit, onGoFlashcards }) {
+export default function QuizSession({ allItems, progressMap, recognitionOnly, onExit, onGoFlashcards }) {
   const { t } = useT();
   const lang = useLang();
   // Gelernt-Pool über das bestehende Gating: isUnlocked('production', …)
@@ -73,13 +74,13 @@ export default function QuizSession({ allItems, progressMap, onExit, onGoFlashca
     [allItems, progressMap]
   );
 
-  const [round, setRound] = useState(() => (pool.length >= MIN_POOL ? buildRound(pool, lang) : []));
+  const [round, setRound] = useState(() => (pool.length >= MIN_POOL ? buildRound(pool, lang, recognitionOnly) : []));
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState(null);
   const [correct, setCorrect] = useState(0);
 
   const restart = () => {
-    setRound(buildRound(pool, lang));
+    setRound(buildRound(pool, lang, recognitionOnly));
     setIndex(0);
     setSelected(null);
     setCorrect(0);

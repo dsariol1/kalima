@@ -43,3 +43,15 @@ export function countDueFresh(items, progressMap, directions = DIRECTIONS, now =
   }
   return { due, fresh, freshBy };
 }
+
+// New cards a round would really introduce today: unseen cards per direction,
+// capped by what is left of the daily limit (budget from App).
+export function freshWithinBudget(counts, budget, directions) {
+  return directions.reduce((sum, d) => sum + Math.min(counts.freshBy[d], budget[d] ?? 0), 0);
+}
+
+// Words whose recognition card has been answered at least once (same rule
+// that unlocks the production card).
+export function countStarted(items, progressMap) {
+  return items.filter((v) => isUnlocked('production', progressMap[cardId(v.id, 'recognition')])).length;
+}

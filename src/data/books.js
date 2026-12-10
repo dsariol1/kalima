@@ -52,6 +52,8 @@ export const BOOK_META = [
     descEn: 'The 504 most frequent words of the Quran in 8 weekly chapters, with an example verse.',
     level: 'A1',
     accent: '#8B4A6B',
+    // Lernplan: ein Kapitel pro Woche ab diesem Tag (lokales Datum).
+    plan: { start: '2026-12-14' },
   },
   {
     id: 'roots',
@@ -68,6 +70,23 @@ export const BOOK_META = [
 
 // All built-in vocabulary in one flat array.
 export const BUILTIN_VOCAB = [...abyBook1, ...quranCore, ...quran80, ...quranTop500];
+
+// Weekly learning plan (BOOK_META `plan`): chapter n belongs to week n,
+// counted from plan.start. planWeek returns the 1-based week for `now`,
+// 0 before the start, null for books without a plan.
+const DAY_MS = 86_400_000;
+const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+export function planWeekStart(book, week) {
+  const [y, m, d] = book.plan.start.split('-').map(Number);
+  return new Date(y, m - 1, d + (week - 1) * 7);
+}
+
+export function planWeek(book, now = new Date()) {
+  if (!book?.plan) return null;
+  const days = Math.round((startOfDay(now) - planWeekStart(book, 1)) / DAY_MS);
+  return days < 0 ? 0 : Math.floor(days / 7) + 1;
+}
 
 // Chapters whose name is exactly one of these belong at the very end of a
 // book, unnumbered — cross-cutting grammar reference lists, not sequential
