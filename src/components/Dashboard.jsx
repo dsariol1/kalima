@@ -1,6 +1,8 @@
-import { ChevronRight, Flame, Layers, Puzzle, Sprout } from 'lucide-react';
-import { useT } from '../i18n/i18n.jsx';
-import { C, card, pill, FONT, SPACE } from '../theme.js';
+import { ChevronRight, Flame, Layers, Play, Puzzle, Sprout } from 'lucide-react';
+import { useT, useLang } from '../i18n/i18n.jsx';
+import { bookTitle } from '../i18n/content.js';
+import { planWeekStart } from '../data/books.js';
+import { C, card, pill, primaryBtn, FONT, SPACE } from '../theme.js';
 
 // Startseite: Begrüßung, Tagesfortschritt (Ziel-Ring + Streak) und die
 // wählbaren Lernwerkzeuge. Ein künftiges Tool ist ein weiterer Eintrag im
@@ -97,12 +99,70 @@ function ToolCard({ tool }) {
   );
 }
 
+// Heutige Runde im Buch mit Lernplan: Woche, was heute ansteht (fällig + neu
+// im Rahmen des Tageslimits) und ein Knopf, der die Runde direkt startet.
+function TodayCard({ plan, doneToday, streak, onStart }) {
+  const { t } = useT();
+  const lang = useLang();
+  const { book, due, fresh, week, weeks } = plan;
+  const open = due + (fresh ?? 0);
+  const locale = lang === 'en' ? 'en-GB' : 'de-CH';
+  const startDate = planWeekStart(book, 1).toLocaleDateString(locale, { day: 'numeric', month: 'numeric' });
+  const weekLine = week === 0
+    ? t('dashboard.planStarts', { date: startDate })
+    : week > weeks ? t('dashboard.planDone') : t('dashboard.planWeek', { week, weeks });
+
+  return (
+    <div style={{ ...card, padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.sm, marginBottom: SPACE.md }}>
+        <span style={{ fontSize: FONT.sm, fontWeight: 500, color: C.text, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {bookTitle(book, lang)}
+        </span>
+        <span style={pill(C.primary)}>{weekLine}</span>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <GoalRing done={doneToday} goal={doneToday + open} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: FONT.base, color: open > 0 ? C.text : C.textSoft }}>
+            {open > 0 ? (
+              <>
+                <span style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, fontWeight: 600, color: C.primary }}>{due}</span>
+                {' '}{t('dashboard.dueShort')}
+                {fresh !== null && (
+                  <>
+                    {' · '}
+                    <span style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, fontWeight: 600, color: C.gold }}>{fresh}</span>
+                    {' '}{t('dashboard.freshShort')}
+                  </>
+                )}
+              </>
+            ) : t('dashboard.todayDone')}
+          </div>
+          <div style={{ fontSize: FONT.xs, color: C.textSoft, marginTop: 3 }}>{t('dashboard.reviewedToday', { done: doneToday })}</div>
+        </div>
+        <StreakBadge streak={streak} />
+      </div>
+      {open > 0 && (
+        <button
+          onClick={onStart}
+          style={{
+            ...primaryBtn, marginTop: SPACE.lg, width: '100%', minHeight: 44,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+          }}
+        >
+          <Play size={14} fill="currentColor" /> {t('dashboard.startToday')}
+        </button>
+      )}
+    </div>
+  );
+}
+
 // Deckt sich mit QuizSession.MIN_POOL — hier nur fürs Badge, kein Import
 // nötig, weil rein informativ (QuizSession selbst prüft die Schwelle noch
 // einmal beim Rundenaufbau).
 const QUIZ_MIN_POOL = 4;
 
-export default function Dashboard({ todayTotals, doneToday, streak, quizPoolSize, onOpenFlashcards, onOpenQuiz, onOpenExplorer }) {
+export default function Dashboard({ todayTotals, todayPlan, doneToday, streak, quizPoolSize, onStartToday, onOpenFlashcards, onOpenQuiz, onOpenExplorer }) {
   const { t, tn } = useT();
   const hour = new Date().getHours();
   const greeting = hour < 11 ? t('dashboard.greeting.morning') : hour < 18 ? t('dashboard.greeting.day') : t('dashboard.greeting.evening');
@@ -134,28 +194,20 @@ export default function Dashboard({ todayTotals, doneToday, streak, quizPoolSize
         {greeting}
       </h1>
 
-      <div style={{ ...card, padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: 16, marginBottom: '1.5rem' }}>
-        <GoalRing done={doneToday} goal={doneToday + todayTotals.due} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {todayTotals.due > 0 ? (
-            <div style={{ fontSize: FONT.base }}>
-              <span style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, fontWeight: 600, color: C.primary }}>
-                {todayTotals.due}
-              </span>
-              {' '}{t('dashboard.dueSuffix')}
-              {todayTotals.fresh > 0 && (
-                <span style={{ fontSize: FONT.sm, color: C.textSoft }}> {t('dashboard.freshSuffix', { fresh: todayTotals.fresh })}</span>
-              )}
+      {todayPlan ? (
+        <TodayCard plan={todayPlan} doneToday={doneToday} streak={streak} onStart={onStartToday} />
+      ) : (
+        <div style={{ ...card, padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: 16, marginBottom: '1.5rem' }}>
+          <GoalRing done={doneToday} goal={doneToday + todayTotals.due} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: FONT.base, color: todayTotals.due > 0 ? C.text : C.textSoft }}>
+              {todayTotals.due > 0 ? t('dashboard.dueCount', { due: todayTotals.due }) : t('dashboard.nothingDue')}
             </div>
-          ) : (
-            <div style={{ fontSize: FONT.base, color: C.textSoft }}>
-              {t('dashboard.allLearned')}{todayTotals.fresh > 0 ? t('dashboard.freshWaiting', { fresh: todayTotals.fresh }) : ''}
-            </div>
-          )}
-          <div style={{ fontSize: FONT.xs, color: C.textSoft, marginTop: 3 }}>{t('dashboard.reviewedToday', { done: doneToday })}</div>
+            <div style={{ fontSize: FONT.xs, color: C.textSoft, marginTop: 3 }}>{t('dashboard.reviewedToday', { done: doneToday })}</div>
+          </div>
+          <StreakBadge streak={streak} />
         </div>
-        <StreakBadge streak={streak} />
-      </div>
+      )}
 
       <div style={{ fontSize: FONT.sm, fontWeight: 500, color: C.textSoft, marginBottom: SPACE.sm }}>{t('dashboard.toolsHeading')}</div>
       {tools.map((tool) => <ToolCard key={tool.id} tool={tool} />)}

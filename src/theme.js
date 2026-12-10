@@ -16,6 +16,7 @@ export const C = {
   surfaceMuted: 'var(--surfaceMuted)',
   primary: 'var(--primary)',
   primarySoft: 'var(--primarySoft)',
+  onPrimary: 'var(--onPrimary)', // text on a primary background (dark in dark mode for contrast)
   gold: 'var(--gold)',
   goldSoft: 'var(--goldSoft)',
   danger: 'var(--danger)',
@@ -62,7 +63,7 @@ export const card = {
 
 export const primaryBtn = {
   fontFamily: 'inherit', fontSize: FONT.base, fontWeight: 500,
-  background: C.primary, color: '#FFFFFF', border: 'none',
+  background: C.primary, color: C.onPrimary, border: 'none',
   borderRadius: 10, padding: '9px 22px', cursor: 'pointer',
 };
 

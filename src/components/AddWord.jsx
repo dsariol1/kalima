@@ -105,7 +105,7 @@ export default function AddWord({ bookId, units, exitLabel, onSave, onCancel }) 
           style={{
             ...primaryBtn, marginTop: 16, width: '100%', padding: '10px', fontSize: FONT.base,
             background: canSave ? C.primary : C.surfaceMuted,
-            color: canSave ? '#FFFFFF' : C.textSoft,
+            color: canSave ? C.onPrimary : C.textSoft,
             cursor: canSave ? 'pointer' : 'default',
           }}
         >

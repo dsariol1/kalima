@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { ArrowLeft, Settings as SettingsIcon } from 'lucide-react';
-import { buildBookTree } from './data/books.js';
-import { cardId, countDueFresh, isUnlocked, activeDirections } from './srs/cards.js';
+import { buildBookTree, planWeek } from './data/books.js';
+import { cardId, countDueFresh, isUnlocked, activeDirections, freshWithinBudget } from './srs/cards.js';
 import { loadProgress, loadCustomVocab, addCustomVocab, addCustomVocabMany, exportAll, importAll, getSetting, setSetting, reviewsToday, currentStreak, newCardsToday, clearLocalData } from './db/db.js';
 import { DEFAULT_RETENTION, setRetention as configureRetention } from './srs/scheduler.js';
 import { DEFAULT_NEW_PER_SESSION } from './hooks/useReview.js';
@@ -158,7 +158,7 @@ export default function App() {
   // what a round would really introduce, not every unseen card. Reloaded on
   // each visit, since a round or a sync may have used part of it.
   useEffect(() => {
-    if (view !== 'bookDetail') return;
+    if (view !== 'bookDetail' && view !== 'home') return;
     let cancelled = false;
     newCardsToday().then((n) => { if (!cancelled) setNewToday(n); });
     return () => { cancelled = true; };
@@ -168,6 +168,24 @@ export default function App() {
     recognition: Math.max(0, newPerSession - (newToday.recognition || 0)),
     production: Math.max(0, newPerSession - (newToday.production || 0)),
   }, [newToday, newPerSession]);
+
+  // Book with a learning plan (Quran Top 500): the dashboard shows today's
+  // round for it and starts it directly, without going through the book list.
+  const planBook = useMemo(() => tree.find((b) => b.plan) || null, [tree]);
+  const todayPlan = useMemo(() => {
+    if (!planBook || !progressMap) return null;
+    const counts = countDueFresh(planBook.units.flatMap((u) => u.items), progressMap, directions);
+    return {
+      book: planBook,
+      due: counts.due,
+      fresh: newBudget ? freshWithinBudget(counts, newBudget, directions) : null,
+      week: planWeek(planBook),
+      weeks: planBook.units.length,
+    };
+  }, [planBook, progressMap, directions, newBudget]);
+
+  // Each screen change starts at the top, not at the previous scroll position.
+  useEffect(() => { window.scrollTo(0, 0); }, [view]);
 
   // Abmelden: erst letzte Änderungen hochladen, dann bestätigen lassen, dann
   // lokale Kontodaten löschen — sonst sähe (und migrierte) das nächste Konto
@@ -210,12 +228,13 @@ export default function App() {
     if (!scope) return '';
     const book = tree.find((b) => b.id === scope.bookId);
     if (!book) return '';
+    // The back button already names the book; the label adds only the chapter
+    // (or the book, when the back button leads to the start page).
     if (scope.unitId) {
       const u = book.units.find((x) => x.id === scope.unitId);
-      const unitTitle = (lang === 'en' ? (u?.titleEn ?? u?.titleDe) : u?.titleDe) || '';
-      return `${bookTitle(book, lang)} · ${unitTitle}`;
+      return (lang === 'en' ? (u?.titleEn ?? u?.titleDe) : u?.titleDe) || '';
     }
-    return bookTitle(book, lang);
+    return scope.fromHome ? bookTitle(book, lang) : '';
   }, [scope, tree, lang]);
 
   const saveWord = useCallback(async (entry) => {
@@ -348,6 +367,8 @@ export default function App() {
             doneToday={doneToday}
             streak={streak}
             quizPoolSize={quizPoolSize}
+            todayPlan={todayPlan}
+            onStartToday={() => { setSelectedBookId(planBook.id); startReview({ bookId: planBook.id, fromHome: true }); }}
             onOpenFlashcards={() => setView('books')}
             onOpenQuiz={() => setView('quiz')}
             onOpenExplorer={() => openRootExplorer()}
@@ -373,6 +394,7 @@ export default function App() {
           <QuizSession
             allItems={allItems}
             progressMap={progressMap}
+            recognitionOnly={recognitionOnly}
             onExit={() => setView('home')}
             onGoFlashcards={() => setView('books')}
           />
@@ -426,7 +448,8 @@ export default function App() {
           <ReviewSession
             scope={scope}
             scopeLabel={scopeLabel}
-            exitLabel={selectedBook ? bookTitle(selectedBook, lang) : t('common.book')}
+            exitLabel={scope.fromHome ? t('common.start') : selectedBook ? bookTitle(selectedBook, lang) : t('common.book')}
+            doneLabel={scope.fromHome ? t('quiz.toHome') : t('review.backToBook')}
             progressMap={progressMap}
             customVocab={customVocab}
             harakat={harakat}
@@ -434,7 +457,7 @@ export default function App() {
             newToday={newToday}
             directions={directions}
             onProgressChange={handleProgressChange}
-            onExit={() => setView('bookDetail')}
+            onExit={() => setView(scope.fromHome ? 'home' : 'bookDetail')}
             onExploreRoot={openRootExplorer}
           />
         )}
