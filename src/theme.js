@@ -3,7 +3,7 @@
 // the Arabic identity alongside the Amiri script.
 //
 // Values are CSS custom-property references, not hex literals — the actual
-// colors live in index.css (:root, prefers-color-scheme, [data-theme]).
+// colors live in index.css (one light-dark() per token, see color-scheme).
 // That means dark mode needs no React re-render: the browser resolves var()
 // at paint time, so every inline style built from C (here and in the
 // card/button/input primitives below) repaints itself the moment

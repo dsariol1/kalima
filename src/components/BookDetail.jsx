@@ -39,7 +39,7 @@ export default function BookDetail({ book, progressMap, directions, newBudget, o
           onClick={() => onStart({ bookId: book.id })}
           style={{
             marginTop: 12, width: '100%', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 8, rowGap: 2,
-            background: book.accent, color: '#FFFFFF', border: 'none', borderRadius: 10,
+            background: book.accent, color: C.onPrimary, border: 'none', borderRadius: 10,
             padding: '9px 14px', cursor: 'pointer', fontFamily: 'inherit', fontSize: FONT.base, fontWeight: 500,
           }}
         >

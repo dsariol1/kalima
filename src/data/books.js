@@ -8,6 +8,7 @@ import { abyBook1 } from './vocab/abyBook1.js';
 import { quran80 } from './vocab/quran80.js';
 import { quranTop500 } from './vocab/quranTop500.js';
 
+// accent: CSS-Variable aus index.css (mit Dark-Variante), kein Hex-Wert.
 export const BOOK_META = [
   {
     id: 'aby-1',
@@ -18,7 +19,7 @@ export const BOOK_META = [
     descDe: 'Grundwortschatz für Anfänger, nach Themen geordnet.',
     descEn: 'Core vocabulary for beginners, organized by theme.',
     level: 'A1',
-    accent: '#0F766E',
+    accent: 'var(--book-aby)',
   },
   {
     id: 'quran-core',
@@ -29,7 +30,7 @@ export const BOOK_META = [
     descDe: 'Häufige Wurzeln des Quran, in Wurzelfamilien gruppiert.',
     descEn: 'Common Quranic roots, grouped into root families.',
     level: 'A2',
-    accent: '#A16207',
+    accent: 'var(--book-quran-core)',
   },
   {
     id: 'quran-80',
@@ -40,7 +41,7 @@ export const BOOK_META = [
     descDe: 'Die häufigsten Wörter des Quran, nach Wortart geordnet.',
     descEn: 'The most frequent words of the Quran, organized by part of speech.',
     level: 'A2',
-    accent: '#3A6B8C',
+    accent: 'var(--book-quran-80)',
   },
   {
     id: 'quran-top500',
@@ -51,7 +52,7 @@ export const BOOK_META = [
     descDe: 'Die 504 häufigsten Wörter des Quran in 8 Wochenkapiteln, mit Beispielvers.',
     descEn: 'The 504 most frequent words of the Quran in 8 weekly chapters, with an example verse.',
     level: 'A1',
-    accent: '#8B4A6B',
+    accent: 'var(--book-quran-top500)',
     // Lernplan: ein Kapitel pro Woche ab diesem Tag (lokales Datum).
     plan: { start: '2026-12-14' },
   },
@@ -64,7 +65,7 @@ export const BOOK_META = [
     descDe: 'Wörter, die du im Wurzel-Explorer entdeckt und übernommen hast.',
     descEn: 'Words you discovered and saved in the Root Explorer.',
     level: '—',
-    accent: '#7C5CBF',
+    accent: 'var(--book-roots)',
   },
 ];
 
