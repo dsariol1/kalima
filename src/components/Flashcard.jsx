@@ -68,12 +68,20 @@ function RootFamily({ card, family, onExploreRoot }) {
 }
 
 function Example({ card }) {
+  const { t } = useT();
   const lang = useLang();
   if (!card.example) return null;
+  const translation = exampleText(card.example, lang);
   return (
     <div style={{ borderTop: `1px solid ${C.border}`, marginTop: 14, paddingTop: 12 }}>
       <div dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arSm, marginBottom: SPACE.xs }}>{card.example.ar}</div>
-      <div style={{ fontSize: FONT.sm, color: C.textSoft, fontStyle: 'italic' }}>„{exampleText(card.example, lang)}"</div>
+      {translation && (
+        <div style={{ fontSize: FONT.sm, color: C.textSoft, fontStyle: 'italic' }}>„{translation}"</div>
+      )}
+      {/* Quran-Beispiele tragen statt einer Übersetzung die Stelle (Sure:Vers). */}
+      {card.example.ref && (
+        <div style={{ fontSize: FONT.xs, color: C.textSoft }}>{t('flashcard.verseRef', { ref: card.example.ref })}</div>
+      )}
     </div>
   );
 }

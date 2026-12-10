@@ -6,6 +6,7 @@
 import { quranCore } from './vocab/quranCore.js';
 import { abyBook1 } from './vocab/abyBook1.js';
 import { quran80 } from './vocab/quran80.js';
+import { quranTop500 } from './vocab/quranTop500.js';
 
 export const BOOK_META = [
   {
@@ -42,6 +43,17 @@ export const BOOK_META = [
     accent: '#3A6B8C',
   },
   {
+    id: 'quran-top500',
+    title: 'أكثر ٥٠٠ كلمة في القرآن',
+    subtitle: 'حسب التكرار',
+    titleDe: 'Quran Top 500 — nach Häufigkeit',
+    titleEn: 'Quran Top 500 — by frequency',
+    descDe: 'Die 504 häufigsten Wörter des Quran in 8 Wochenkapiteln, mit Beispielvers.',
+    descEn: 'The 504 most frequent words of the Quran in 8 weekly chapters, with an example verse.',
+    level: 'A1',
+    accent: '#8B4A6B',
+  },
+  {
     id: 'roots',
     title: 'عائلات الجذور',
     subtitle: 'من الوُرزِ-إكسبلورر',
@@ -55,7 +67,7 @@ export const BOOK_META = [
 ];
 
 // All built-in vocabulary in one flat array.
-export const BUILTIN_VOCAB = [...abyBook1, ...quranCore, ...quran80];
+export const BUILTIN_VOCAB = [...abyBook1, ...quranCore, ...quran80, ...quranTop500];
 
 // Chapters whose name is exactly one of these belong at the very end of a
 // book, unnumbered — cross-cutting grammar reference lists, not sequential

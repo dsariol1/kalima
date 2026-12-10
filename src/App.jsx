@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { ArrowLeft, Settings as SettingsIcon } from 'lucide-react';
 import { buildBookTree } from './data/books.js';
-import { cardId, countDueFresh, isUnlocked } from './srs/cards.js';
-import { loadProgress, loadCustomVocab, addCustomVocab, addCustomVocabMany, exportAll, importAll, getSetting, setSetting, reviewsToday, currentStreak } from './db/db.js';
+import { cardId, countDueFresh, isUnlocked, activeDirections } from './srs/cards.js';
+import { loadProgress, loadCustomVocab, addCustomVocab, addCustomVocabMany, exportAll, importAll, getSetting, setSetting, reviewsToday, currentStreak, newCardsToday } from './db/db.js';
 import { DEFAULT_RETENTION, setRetention as configureRetention } from './srs/scheduler.js';
 import { DEFAULT_NEW_PER_SESSION } from './hooks/useReview.js';
 import Dashboard from './components/Dashboard.jsx';
@@ -41,6 +41,11 @@ export default function App() {
   const [selectedBookId, setSelectedBookId] = useState(null);
   const [retention, setRetentionState] = useState(DEFAULT_RETENTION);
   const [newPerSession, setNewPerSession] = useState(DEFAULT_NEW_PER_SESSION);
+  // "Nur Erkennen": Produzieren-Karten (Deutsch → Arabisch) komplett aus.
+  const [recognitionOnly, setRecognitionOnly] = useState(false);
+  // Heute schon eingeführte neue Karten je Richtung — beim Start jeder Runde
+  // aus dem Review-Log geholt, damit das Limit pro Tag statt pro Runde gilt.
+  const [newToday, setNewToday] = useState(null);
   const [doneToday, setDoneToday] = useState(0);
   const [streak, setStreak] = useState(0);
   // 'system' | 'light' | 'dark'. 'system' sets no override — the CSS
@@ -57,7 +62,7 @@ export default function App() {
   // Kompletter Zustand aus Dexie. Wird beim Mount geladen und nach einem Sync,
   // der Remote-Änderungen gezogen hat, erneut ausgeführt (onSynced).
   const loadAll = useCallback(async () => {
-    const [p, c, r, n, t, h, l] = await Promise.all([
+    const [p, c, r, n, t, h, l, ro] = await Promise.all([
       loadProgress(),
       loadCustomVocab(),
       getSetting('retention', DEFAULT_RETENTION),
@@ -65,7 +70,9 @@ export default function App() {
       getSetting('theme', 'system'),
       getSetting('harakat', true),
       getSetting('lang', DEFAULT_LANG),
+      getSetting('recognitionOnly', false),
     ]);
+    setRecognitionOnly(ro);
     setProgressMap(p);
     setCustomVocab(c);
     setRetentionState(r);
@@ -110,10 +117,12 @@ export default function App() {
 
   // Today's totals across all books for the dashboard stat card. Same
   // countDueFresh the per-book badges use — no separate due logic.
+  const directions = useMemo(() => activeDirections(recognitionOnly), [recognitionOnly]);
+
   const todayTotals = useMemo(() => {
     if (!progressMap) return { due: 0, fresh: 0 };
-    return countDueFresh(allItems, progressMap);
-  }, [allItems, progressMap]);
+    return countDueFresh(allItems, progressMap, directions);
+  }, [allItems, progressMap, directions]);
 
   // Gleiches Gating wie QuizSession: Recognition-Karte mindestens einmal
   // bewertet. Nur fürs Dashboard-Badge — die Quiz-Logik selbst bleibt dort.
@@ -143,7 +152,8 @@ export default function App() {
     setProgressMap((m) => ({ ...m, [cardId]: { id: cardId, ...card } }));
   }, []);
 
-  const startReview = useCallback((s) => {
+  const startReview = useCallback(async (s) => {
+    setNewToday(await newCardsToday());
     setScope(s);
     setView('review');
   }, []);
@@ -215,6 +225,11 @@ export default function App() {
   const handleNewPerSessionChange = useCallback((n) => {
     setNewPerSession(n);
     setSetting('newPerSession', n);
+  }, []);
+
+  const handleRecognitionOnlyChange = useCallback((v) => {
+    setRecognitionOnly(v);
+    setSetting('recognitionOnly', v);
   }, []);
 
   const handleThemeChange = useCallback((t) => {
@@ -314,6 +329,7 @@ export default function App() {
             <BookList
               tree={tree}
               progressMap={progressMap}
+              directions={directions}
               onSelectBook={(bookId) => { setSelectedBookId(bookId); setView('bookDetail'); }}
             />
           </>
@@ -340,6 +356,8 @@ export default function App() {
               <Settings
                 retention={retention}
                 newPerSession={newPerSession}
+                recognitionOnly={recognitionOnly}
+                onRecognitionOnlyChange={handleRecognitionOnlyChange}
                 theme={theme}
                 lang={lang}
                 onRetentionChange={handleRetentionChange}
@@ -361,6 +379,7 @@ export default function App() {
           <BookDetail
             book={selectedBook}
             progressMap={progressMap}
+            directions={directions}
             onStart={startReview}
             onAddWord={() => setView('add')}
             onBulkAddWords={() => setView('bulkAdd')}
@@ -377,6 +396,8 @@ export default function App() {
             customVocab={customVocab}
             harakat={harakat}
             newPerSession={newPerSession}
+            newToday={newToday}
+            directions={directions}
             onProgressChange={handleProgressChange}
             onExit={() => setView('bookDetail')}
             onExploreRoot={openRootExplorer}

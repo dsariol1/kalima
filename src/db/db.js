@@ -120,6 +120,32 @@ export async function reviewsToday() {
   return db.reviews.where('reviewedAt').aboveOrEqual(start).count();
 }
 
+// Wie viele NEUE Karten heute schon eingeführt wurden, je Richtung — Basis
+// für das Tageslimit. "Neu heute" = Karte hat heute ein Review, aber keines
+// vor heute. Läuft einmal beim Start einer Runde (nicht im Review-Hot-Path)
+// und stützt sich auf das Review-Log, zählt also nach einem Sync auch Karten
+// mit, die heute auf einem anderen Gerät begonnen wurden.
+export async function newCardsToday() {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const counts = { recognition: 0, production: 0 };
+  const today = await db.reviews.where('reviewedAt').aboveOrEqual(start).toArray();
+  if (!today.length) return counts;
+  const key = (r) => cardId(r.vocabId, r.direction || 'recognition');
+  const todayKeys = new Set(today.map(key));
+  const seenBefore = new Set();
+  await db.reviews
+    .where('vocabId').anyOf([...new Set(today.map((r) => r.vocabId))])
+    .and((r) => r.reviewedAt < start)
+    .each((r) => seenBefore.add(key(r)));
+  for (const k of todayKeys) {
+    if (seenBefore.has(k)) continue;
+    const direction = k.slice(k.lastIndexOf('::') + 2);
+    if (direction in counts) counts[direction] += 1;
+  }
+  return counts;
+}
+
 // Lerntage in Folge, rückwärts ab heute gezählt. Tagesgrenzen in LOKALER
 // Zeit (nicht UTC/ISO — sonst bricht ein Abend-Review die Serie über die
 // UTC-Mitternacht). Hat heute noch kein Review stattgefunden, zählt die
