@@ -113,6 +113,11 @@ export const en = {
   flashcard: {
     badgeRecognition: 'Recognize',
     verseRef: 'Quran {ref}',
+    playVerse: 'Listen to verse',
+    verseLoading: 'Loading …',
+    stopVerse: 'Stop',
+    verseUnavailable: 'Audio unavailable',
+    reciter: 'Recitation: {name}',
     badgeProduction: 'Produce',
     correct: '✓ Correct',
     wrong: '✗ Not quite',
