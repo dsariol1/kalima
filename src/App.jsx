@@ -51,9 +51,9 @@ export default function App() {
   const newToday = newTodayState?.counts ?? null;
   const [doneToday, setDoneToday] = useState(0);
   const [streak, setStreak] = useState(0);
-  // 'system' | 'light' | 'dark'. 'system' sets no override — the CSS
-  // prefers-color-scheme media query in index.css decides. Applied to
-  // <html data-theme> so it wins the cascade over the media query.
+  // 'system' | 'light' | 'dark'. 'system' sets no override — color-scheme
+  // follows the OS. Applied to <html data-theme>, which pins color-scheme
+  // in index.css and so picks the side of every light-dark() token.
   const [theme, setThemeState] = useState('system');
   // Anzeigesprache 'de' | 'en'. Schaltet UI-Chrome UND Bedeutungssprache der
   // Vokabeln (ein Schalter für beides). Persistiert wie theme.

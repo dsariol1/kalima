@@ -7,89 +7,45 @@ html, body, #root { margin: 0; padding: 0; }
 
 /* Farb-Tokens als CSS-Variablen, damit theme.js (C.*) sie referenzieren
    kann und ein Theme-Wechsel ohne React-Re-Render sofort greift — der
-   Browser löst var() bei jedem Paint neu auf. Reihenfolge der Kaskade:
-   :root (hell, Default) -> prefers-color-scheme (System) -> [data-theme]
-   (expliziter Nutzer-Override, überschreibt beides). */
+   Browser löst var() bei jedem Paint neu auf.
+
+   Jede Farbe steht genau einmal da: light-dark(hell, dunkel). Welche Seite
+   gilt, entscheidet color-scheme — standardmässig das System, mit
+   <html data-theme> (Einstellung „Hell“/„Dunkel“, siehe App.jsx) fest.
+   color-scheme färbt auch native Elemente (Regler, Scrollbalken) passend. */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
 :root {
-  --text: #1B2A26;
-  --textSoft: #54655F;
-  --bg: #F6F8F7;
-  --surface: #FFFFFF;
-  --surfaceMuted: #EEF2F0;
-  --primary: #0F766E;
-  --primarySoft: #E6F4F1;
-  --onPrimary: #FFFFFF;
-  --gold: #A16207;
-  --goldSoft: #F5EBD8;
-  --danger: #B42318;
-  --dangerSoft: #FDEEEA;
-  --border: #E3E8E5;
-  --borderStrong: #7D8D87;
-  --shadow-card: 0 1px 2px rgba(27,42,38,0.05), 0 4px 14px rgba(27,42,38,0.06);
-  --accent-place: #3A6B8C;
-  --accent-result: #7C5CBF;
-}
+  --text: light-dark(#1B2A26, #E8EEEB);
+  --textSoft: light-dark(#54655F, #9BAAA4);
+  --bg: light-dark(#F6F8F7, #10201C);
+  --surface: light-dark(#FFFFFF, #16302A);
+  --surfaceMuted: light-dark(#EEF2F0, #1C3831);
+  --primary: light-dark(#0F766E, #3BB4A6);
+  --primarySoft: light-dark(#E6F4F1, #173A34);
+  --onPrimary: light-dark(#FFFFFF, #0B1F1B);
+  --gold: light-dark(#A16207, #D9A441);
+  --goldSoft: light-dark(#F5EBD8, #2A2417);
+  --danger: light-dark(#B42318, #F2555A);
+  --dangerSoft: light-dark(#FDEEEA, #3A1B1A);
+  --border: light-dark(#E3E8E5, #264640);
+  --borderStrong: light-dark(#7D8D87, #668A80);
+  --shadow-card:
+    0 1px 2px light-dark(rgba(27,42,38,0.05), rgba(0,0,0,0.3)),
+    0 4px 14px light-dark(rgba(27,42,38,0.06), rgba(0,0,0,0.35));
+  --accent-place: light-dark(#3A6B8C, #7FA8C4);
+  --accent-result: light-dark(#7C5CBF, #A78BE0);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #E8EEEB;
-    --textSoft: #9BAAA4;
-    --bg: #10201C;
-    --surface: #16302A;
-    --surfaceMuted: #1C3831;
-    --primary: #3BB4A6;
-    --primarySoft: #173A34;
-    --onPrimary: #0B1F1B;
-    --gold: #D9A441;
-    --goldSoft: #2A2417;
-    --danger: #F2555A;
-    --dangerSoft: #3A1B1A;
-    --border: #264640;
-    --borderStrong: #668A80;
-    --shadow-card: 0 1px 2px rgba(0,0,0,0.3), 0 4px 14px rgba(0,0,0,0.35);
-    --accent-place: #7FA8C4;
-    --accent-result: #A78BE0;
-  }
-}
-
-:root[data-theme="dark"] {
-  --text: #E8EEEB;
-  --textSoft: #9BAAA4;
-  --bg: #10201C;
-  --surface: #16302A;
-  --surfaceMuted: #1C3831;
-  --primary: #3BB4A6;
-  --primarySoft: #173A34;
-  --onPrimary: #0B1F1B;
-  --gold: #D9A441;
-  --goldSoft: #2A2417;
-  --danger: #F2555A;
-  --dangerSoft: #3A1B1A;
-  --border: #264640;
-  --borderStrong: #668A80;
-  --shadow-card: 0 1px 2px rgba(0,0,0,0.3), 0 4px 14px rgba(0,0,0,0.35);
-  --accent-place: #7FA8C4;
-  --accent-result: #A78BE0;
-}
-
-:root[data-theme="light"] {
-  --text: #1B2A26;
-  --textSoft: #54655F;
-  --bg: #F6F8F7;
-  --surface: #FFFFFF;
-  --surfaceMuted: #EEF2F0;
-  --primary: #0F766E;
-  --primarySoft: #E6F4F1;
-  --onPrimary: #FFFFFF;
-  --gold: #A16207;
-  --goldSoft: #F5EBD8;
-  --danger: #B42318;
-  --dangerSoft: #FDEEEA;
-  --border: #E3E8E5;
-  --borderStrong: #7D8D87;
-  --shadow-card: 0 1px 2px rgba(27,42,38,0.05), 0 4px 14px rgba(27,42,38,0.06);
-  --accent-place: #3A6B8C;
-  --accent-result: #7C5CBF;
+  /* Buchfarben (BOOK_META accent). Hell: weisse Schrift darauf ≥ 4,9:1.
+     Dunkel: aufgehellt, Schrift --onPrimary ≥ 6:1, als Pill-Text auf
+     --surface ≥ 4,9:1. */
+  --book-aby: light-dark(#0F766E, #3BB4A6);
+  --book-quran-core: light-dark(#A16207, #D9A441);
+  --book-quran-80: light-dark(#3A6B8C, #7FA8C4);
+  --book-quran-top500: light-dark(#8B4A6B, #D18AAE);
+  --book-roots: light-dark(#7C5CBF, #A78BE0);
 }
 
 body {
@@ -100,7 +56,8 @@ body {
 
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
