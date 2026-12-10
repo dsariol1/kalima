@@ -27,7 +27,10 @@ export const en = {
     language: 'Language',
     theme: { system: 'System', light: 'Light', dark: 'Dark' },
     retention: 'Target retention',
-    newPerSession: 'New cards per session',
+    directions: 'Study directions',
+    directionsBoth: 'Recognize + produce',
+    directionsRecognitionOnly: 'Recognize only',
+    newPerSession: 'New cards per day',
     newPerSessionHint: '(per direction)',
     account: 'Account',
     logout: 'Sign out',
@@ -95,6 +98,7 @@ export const en = {
 
   flashcard: {
     badgeRecognition: 'Recognize',
+    verseRef: 'Quran {ref}',
     badgeProduction: 'Produce',
     correct: '✓ Correct',
     wrong: '✗ Not quite',

@@ -153,7 +153,7 @@ function ChangePasswordForm({ onChangePassword }) {
 // User-tunable FSRS knobs. Persisted via setSetting in db.js; retention also
 // needs to reach the scheduler itself (see App.jsx's onRetentionChange).
 export default function Settings({
-  retention, newPerSession, theme, lang,
+  retention, newPerSession, recognitionOnly, onRecognitionOnlyChange, theme, lang,
   onRetentionChange, onNewPerSessionChange, onThemeChange, onLangChange,
   syncStatus, lastSyncedAt, userEmail, onLogout, onChangePassword,
 }) {
@@ -193,8 +193,18 @@ export default function Settings({
         />
       </label>
 
+      <span style={label}>{t('settings.directions')}</span>
+      <PillGroup
+        options={[
+          { value: false, label: t('settings.directionsBoth') },
+          { value: true, label: t('settings.directionsRecognitionOnly') },
+        ]}
+        value={recognitionOnly}
+        onChange={onRecognitionOnlyChange}
+      />
+
       <label style={{ ...label, marginBottom: 0 }}>
-        {t('settings.newPerSession')} <span style={rowValue}>{t('settings.newPerSessionHint')}</span>
+        {t('settings.newPerSession')}{!recognitionOnly && <span style={rowValue}> {t('settings.newPerSessionHint')}</span>}
         <input
           type="number"
           min={NEW_PER_SESSION_MIN}

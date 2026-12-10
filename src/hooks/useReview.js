@@ -5,12 +5,21 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { vocabForScope } from '../data/books.js';
 import { newCard, review } from '../srs/scheduler.js';
-import { cardId, isUnlocked } from '../srs/cards.js';
+import { cardId, isUnlocked, DIRECTIONS } from '../srs/cards.js';
 import { saveProgress, logReview } from '../db/db.js';
 
-export const DEFAULT_NEW_PER_SESSION = 15; // cap on unseen cards introduced per session, per direction
+// Cap on unseen cards introduced per DAY, per direction. (Name and settings
+// key say "session" for historical reasons — the stored value is reused.)
+export const DEFAULT_NEW_PER_SESSION = 15;
+const NO_NEW_TODAY = { recognition: 0, production: 0 };
 
-export function useReview({ scope, progressMap, customVocab, onProgressChange, newPerSession = DEFAULT_NEW_PER_SESSION }) {
+// `newToday` = how many new cards were already introduced today per direction
+// (from the review log, see db.newCardsToday) — the remaining daily budget is
+// what this session may still introduce. `directions` = active directions.
+export function useReview({
+  scope, progressMap, customVocab, onProgressChange,
+  newPerSession = DEFAULT_NEW_PER_SESSION, newToday = NO_NEW_TODAY, directions = DIRECTIONS,
+}) {
   const [queue, setQueue] = useState([]);
   const [revealed, setRevealed] = useState(false);
   const [stats, setStats] = useState({ reviewed: 0, again: 0 });
@@ -40,7 +49,7 @@ export function useReview({ scope, progressMap, customVocab, onProgressChange, n
     const freshProduction = [];
     for (const v of vocab) {
       const recProgress = progressMap[cardId(v.id, 'recognition')];
-      for (const direction of ['recognition', 'production']) {
+      for (const direction of directions) {
         if (direction === 'production' && !isUnlocked('production', recProgress)) continue;
         const entry = { vocabId: v.id, direction };
         const p = progressMap[cardId(v.id, direction)];
@@ -54,8 +63,8 @@ export function useReview({ scope, progressMap, customVocab, onProgressChange, n
     }
     const initialQueue = [
       ...due,
-      ...freshRecognition.slice(0, newPerSession),
-      ...freshProduction.slice(0, newPerSession),
+      ...freshRecognition.slice(0, Math.max(0, newPerSession - (newToday.recognition || 0))),
+      ...freshProduction.slice(0, Math.max(0, newPerSession - (newToday.production || 0))),
     ];
     setQueue(initialQueue);
     initialTotal.current = initialQueue.length;

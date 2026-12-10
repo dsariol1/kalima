@@ -7,12 +7,12 @@ import BookHeader from './BookHeader.jsx';
 
 // One book's chapters and actions — reached from BookList. "Ganzes Buch
 // üben" and each chapter row hand a scope off to ReviewSession via onStart.
-export default function BookDetail({ book, progressMap, onStart, onAddWord, onBulkAddWords, onBack }) {
+export default function BookDetail({ book, progressMap, directions, onStart, onAddWord, onBulkAddWords, onBack }) {
   const { t, tn } = useT();
   const lang = useLang();
   const unitTitle = (u) => (lang === 'en' ? (u.titleEn ?? u.titleDe) : u.titleDe);
   const bookItems = useMemo(() => book.units.flatMap((u) => u.items), [book]);
-  const bookCounts = useMemo(() => countDueFresh(bookItems, progressMap), [bookItems, progressMap]);
+  const bookCounts = useMemo(() => countDueFresh(bookItems, progressMap, directions), [bookItems, progressMap, directions]);
 
   return (
     <div>
@@ -40,7 +40,7 @@ export default function BookDetail({ book, progressMap, onStart, onAddWord, onBu
 
         <div style={{ marginTop: SPACE.md, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {book.units.map((u) => {
-            const uc = countDueFresh(u.items, progressMap);
+            const uc = countDueFresh(u.items, progressMap, directions);
             return (
               <button
                 key={u.id}

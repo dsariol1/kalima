@@ -7,7 +7,7 @@ import BookHeader from './BookHeader.jsx';
 // Landing screen: just the books. Chapter detail and actions live one level
 // deeper in BookDetail, so this stays a single decision (which book), not a
 // wall of every chapter across every book at once.
-export default function BookList({ tree, progressMap, onSelectBook }) {
+export default function BookList({ tree, progressMap, directions, onSelectBook }) {
   const { t, tn } = useT();
   const books = tree.filter((book) => book.total > 0);
 
@@ -29,7 +29,7 @@ export default function BookList({ tree, progressMap, onSelectBook }) {
     <div>
       {books.map((book) => {
         const items = book.units.flatMap((u) => u.items);
-        const { due, fresh } = countDueFresh(items, progressMap);
+        const { due, fresh } = countDueFresh(items, progressMap, directions);
         return (
           <button
             key={book.id}

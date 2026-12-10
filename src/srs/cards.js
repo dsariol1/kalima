@@ -16,15 +16,23 @@ export function isUnlocked(direction, recognitionProgress) {
   return !!recognitionProgress && recognitionProgress.reps > 0;
 }
 
-// Due/fresh counts across both directions for a list of vocab items — shared
+// Which directions are being studied. "Nur Erkennen" (Settings) drops the
+// production cards entirely — they are neither introduced nor shown as due,
+// but their saved progress stays untouched, so switching back loses nothing.
+const RECOGNITION_ONLY = ['recognition'];
+export function activeDirections(recognitionOnly) {
+  return recognitionOnly ? RECOGNITION_ONLY : DIRECTIONS;
+}
+
+// Due/fresh counts across the active directions for a list of vocab items — shared
 // between the book list (whole-book totals) and a book's chapter rows
 // (per-unit totals), so the gating rule above only has to be encoded once.
-export function countDueFresh(items, progressMap, now = Date.now()) {
+export function countDueFresh(items, progressMap, directions = DIRECTIONS, now = Date.now()) {
   let due = 0;
   let fresh = 0;
   for (const v of items) {
     const recProgress = progressMap[cardId(v.id, 'recognition')];
-    for (const direction of DIRECTIONS) {
+    for (const direction of directions) {
       if (direction === 'production' && !isUnlocked('production', recProgress)) continue;
       const p = progressMap[cardId(v.id, direction)];
       if (!p) fresh += 1;

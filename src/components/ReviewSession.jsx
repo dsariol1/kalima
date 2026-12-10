@@ -13,10 +13,10 @@ const FIELD_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 // A running review session for one scope. Owns nothing about scheduling —
 // that all lives in useReview / the scheduler wrapper.
-export default function ReviewSession({ scope, scopeLabel, exitLabel, progressMap, customVocab, harakat, newPerSession, onProgressChange, onExit, onExploreRoot }) {
+export default function ReviewSession({ scope, scopeLabel, exitLabel, progressMap, customVocab, harakat, newPerSession, newToday, directions, onProgressChange, onExit, onExploreRoot }) {
   const { t } = useT();
   const { current, direction, currentCard, revealed, reveal, grade, stats, remaining, total, done } = useReview({
-    scope, progressMap, customVocab, onProgressChange, newPerSession,
+    scope, progressMap, customVocab, onProgressChange, newPerSession, newToday, directions,
   });
   // Lives here (not in Flashcard, which remounts per card) so it stays open
   // across production cards within a session instead of resetting each time.
