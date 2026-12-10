@@ -203,8 +203,13 @@ export default function QuizSession({ allItems, progressMap, recognitionOnly, on
           })}
         </div>
 
+        {/* Live-Region bleibt stehen, damit Screenreader die Auflösung vorlesen. */}
+        <div aria-live="polite">
         {selected && (
           <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: FONT.base, fontWeight: 600, color: selected.id === target.id ? C.success : C.danger, marginBottom: SPACE.xs }}>
+              {selected.id === target.id ? t('quiz.answerCorrect') : t('quiz.answerWrong')}
+            </div>
             <div style={{ fontSize: FONT.base, color: C.text, marginBottom: SPACE.md }}>
               <span dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arSm }}>{target.ar}</span> = {meaning(target, lang)}
             </div>
@@ -213,6 +218,7 @@ export default function QuizSession({ allItems, progressMap, recognitionOnly, on
             </button>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

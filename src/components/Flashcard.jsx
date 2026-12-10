@@ -6,6 +6,7 @@ import { useT, useLang } from '../i18n/i18n.jsx';
 import { meaning, exampleText, rootMeaningText } from '../i18n/content.js';
 import { C, card as cardStyle, primaryBtn, linkBtn, inputStyle, pill, FONT, SPACE } from '../theme.js';
 import { ROOT_KEYS } from '../data/rootFamilies.js';
+import { highlightWord } from '../utils/verseHighlight.js';
 
 // Der Wurzel-Explorer-Prototyp kennt bisher nur die Wurzeln aus
 // rootFamilies.js. Der Einstiegslink erscheint deshalb nur für Karten mit
@@ -74,7 +75,14 @@ function Example({ card }) {
   const translation = exampleText(card.example, lang);
   return (
     <div style={{ borderTop: `1px solid ${C.border}`, marginTop: 14, paddingTop: 12 }}>
-      <div dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arSm, marginBottom: SPACE.xs }}>{card.example.ar}</div>
+      <div dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arSm, marginBottom: SPACE.xs }}>
+        {highlightWord(card.example.ar, card.ar).map((w, i) => (
+          <span key={i}>
+            {i > 0 && ' '}
+            {w.hit ? <strong style={{ color: C.primary }}>{w.text}</strong> : w.text}
+          </span>
+        ))}
+      </div>
       {translation && (
         <div style={{ fontSize: FONT.sm, color: C.textSoft, fontStyle: 'italic' }}>„{translation}"</div>
       )}
@@ -214,8 +222,11 @@ export default function Flashcard({ card, direction, harakat, revealed, onReveal
   const Card = direction === 'production' ? ProductionCard : RecognitionCard;
 
   return (
+    // Pro Karte neu gemountet (key in ReviewSession): angesagt wird nur, was
+    // beim Aufdecken dazukommt, nicht die neue Karte selbst.
     <div
       className="card-enter"
+      aria-live="polite"
       style={{
         ...cardStyle,
         padding: '2rem 1.5rem',

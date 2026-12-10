@@ -23,6 +23,8 @@ export const C = {
   dangerSoft: 'var(--dangerSoft)',
   success: 'var(--primary)', // alias of primary — one green for "correct" everywhere
   border: 'var(--border)',
+  // Eingabefelder brauchen 3:1 gegen den Hintergrund (WCAG 1.4.11).
+  borderStrong: 'var(--borderStrong)',
 };
 
 export const SHADOW = {
@@ -81,7 +83,7 @@ export const backBtn = {
 
 export const inputStyle = {
   width: '100%', boxSizing: 'border-box', padding: '9px 11px',
-  border: `1px solid ${C.border}`, borderRadius: 10, backgroundColor: C.bg,
+  border: `1px solid ${C.borderStrong}`, borderRadius: 10, backgroundColor: C.bg,
   fontFamily: 'inherit', fontSize: FONT.base, color: C.text, marginTop: SPACE.xs,
 };
 
