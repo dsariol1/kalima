@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { ArrowLeft, Settings as SettingsIcon } from 'lucide-react';
 import { buildBookTree, planWeek } from './data/books.js';
 import { cardId, countDueFresh, isUnlocked, activeDirections, freshWithinBudget } from './srs/cards.js';
@@ -14,7 +14,6 @@ import AddWord from './components/AddWord.jsx';
 import BulkAddWords from './components/BulkAddWords.jsx';
 import BackupControls from './components/BackupControls.jsx';
 import Settings from './components/Settings.jsx';
-import RootExplorer from './components/RootExplorer.jsx';
 import Login from './components/Login.jsx';
 import { pb, logout, changePassword, backendEnabled } from './auth/pocketbase.js';
 import { useSync } from './hooks/useSync.js';
@@ -23,6 +22,9 @@ import { flushBeforeLogout } from './db/sync.js';
 import { LangProvider, DEFAULT_LANG, makeT } from './i18n/i18n.jsx';
 import { bookTitle } from './i18n/content.js';
 import { C, card, backBtn, FONT, SPACE } from './theme.js';
+
+// Erst beim Öffnen geladen: Explorer und Wurzeldaten brauchen nur wenige.
+const RootExplorer = lazy(() => import('./components/RootExplorer.jsx'));
 
 // Screens: 'home' (Dashboard mit Lernwerkzeugen) -> 'books' (Karteikarten-Tool)
 // -> 'bookDetail' -> 'review' | 'add' | 'bulkAdd'; 'home' -> 'quiz' | 'settings'.
@@ -506,13 +508,15 @@ export default function App() {
           padding: '1.5rem 1.5rem 3rem',
         }}>
           <div style={{ maxWidth: 1080, margin: '0 auto' }}>
-            <RootExplorer
-              initialRootKey={explorer.rootKey}
-              initialCenterAr={explorer.ar}
-              customVocab={customVocab}
-              onLearnWord={learnWordFromExplorer}
-              onBack={() => window.history.back()}
-            />
+            <Suspense fallback={null}>
+              <RootExplorer
+                initialRootKey={explorer.rootKey}
+                initialCenterAr={explorer.ar}
+                customVocab={customVocab}
+                onLearnWord={learnWordFromExplorer}
+                onBack={() => window.history.back()}
+              />
+            </Suspense>
           </div>
         </div>
       )}
