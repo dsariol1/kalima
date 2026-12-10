@@ -5,11 +5,11 @@ import ArabicKeyboard from './ArabicKeyboard.jsx';
 import { useT, useLang } from '../i18n/i18n.jsx';
 import { meaning, exampleText, rootMeaningText } from '../i18n/content.js';
 import { C, card as cardStyle, primaryBtn, linkBtn, inputStyle, pill, FONT, SPACE } from '../theme.js';
-import { ROOT_KEYS } from '../data/rootFamilies.js';
+import { ROOT_KEYS } from '../data/rootKeys.js';
 import { highlightWord } from '../utils/verseHighlight.js';
 
 // Der Wurzel-Explorer-Prototyp kennt bisher nur die Wurzeln aus
-// rootFamilies.js. Der Einstiegslink erscheint deshalb nur für Karten mit
+// rootFamilies.js (Liste in rootKeys.js). Der Einstiegslink erscheint deshalb nur für Karten mit
 // genau einer davon.
 const ROOT_EXPLORER_DEMO_ROOTS = new Set(ROOT_KEYS);
 

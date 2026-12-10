@@ -11,6 +11,8 @@
 // type, example.de, parallels[].de) trägt jeder Eintrag englische Zwillinge
 // (en, rootMeaningEn, patternMeaningEn, typeEn, example.en, parallels[].en).
 
+import { ROOT_KEYS as EXPLORER_ROOT_KEYS } from './rootKeys.js';
+
 const HARAKAT = /[ً-ْٰـ]/g;
 const stripHarakat = (s) => s.replace(HARAKAT, '');
 const wordText = (segments) => segments.map((s) => s.t).join('');
@@ -257,6 +259,10 @@ export const ROOT_FAMILIES = {
 };
 
 export const ROOT_KEYS = Object.keys(ROOT_FAMILIES);
+
+if (import.meta.env.DEV && ROOT_KEYS.join() !== EXPLORER_ROOT_KEYS.join()) {
+  console.warn('rootKeys.js passt nicht zu ROOT_FAMILIES:', ROOT_KEYS);
+}
 
 // ar (normalisiert) -> { rootKey, wordId } über alle Familien — macht
 // Parallelen-Chips klickbar (RootExplorer.jsx), wenn das genannte Wort
