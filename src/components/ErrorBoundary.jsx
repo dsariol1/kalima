@@ -21,12 +21,12 @@ export default class ErrorBoundary extends Component {
     if (!this.state.hasError) return this.props.children;
     return (
       <div style={{
-        fontFamily: 'Inter, sans-serif', backgroundColor: C.bg, minHeight: '100vh',
+        fontFamily: 'Inter Variable, sans-serif', backgroundColor: C.bg, minHeight: '100vh',
         color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center',
         padding: '1.5rem',
       }}>
         <div style={{ ...card, padding: '2rem 1.5rem', textAlign: 'center', maxWidth: 360 }}>
-          <div style={{ fontFamily: 'Fraunces, serif', fontSize: 19, marginBottom: 8 }}>
+          <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: 19, marginBottom: 8 }}>
             Etwas ist schiefgelaufen
           </div>
           <div style={{ fontSize: 13.5, color: C.textSoft, marginBottom: 16 }}>

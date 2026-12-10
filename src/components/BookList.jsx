@@ -15,7 +15,7 @@ export default function BookList({ tree, progressMap, directions, onSelectBook }
     return (
       <div style={{ ...card, padding: '2.5rem 1.5rem', textAlign: 'center' }}>
         <BookX size={22} color={C.textSoft} style={{ marginBottom: 10 }} />
-        <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.lg, marginBottom: SPACE.sm }}>
+        <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.lg, marginBottom: SPACE.sm }}>
           {t('books.noBooksTitle')}
         </div>
         <div style={{ fontSize: FONT.base, color: C.textSoft }}>

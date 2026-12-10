@@ -137,7 +137,7 @@ function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboar
     // keyboard toggle, (keyboard), then the check button underneath.
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-        <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, marginBottom: SPACE.xs }}>{meaning(card, lang)}</div>
+        <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, marginBottom: SPACE.xs }}>{meaning(card, lang)}</div>
         <input
           ref={inputRef}
           autoFocus
@@ -170,7 +170,7 @@ function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboar
   const verdict = input.trim() ? (correct ? 'correct' : 'wrong') : null;
   return (
     <div className="fade-in">
-      <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, marginBottom: SPACE.md }}>{meaning(card, lang)}</div>
+      <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, marginBottom: SPACE.md }}>{meaning(card, lang)}</div>
       {verdict && (
         <div style={{ fontSize: FONT.base, fontWeight: 600, color: VERDICT_COLOR[verdict], marginBottom: SPACE.md }}>
           {t(`flashcard.${verdict}`)}
@@ -197,7 +197,7 @@ function RecognitionCard({ card, harakat, revealed, onReveal, family, onExploreR
         <button onClick={onReveal} style={{ ...primaryBtn, marginTop: 16 }}>{t('flashcard.showMeaning')}</button>
       ) : (
         <div className="fade-in" style={{ marginTop: 16 }}>
-          <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, marginBottom: SPACE.md }}>{meaning(card, lang)}</div>
+          <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, marginBottom: SPACE.md }}>{meaning(card, lang)}</div>
           <RootFamily card={card} family={family} onExploreRoot={onExploreRoot} />
           <Example card={card} />
         </div>

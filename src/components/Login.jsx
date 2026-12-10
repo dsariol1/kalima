@@ -90,20 +90,20 @@ export default function Login() {
 
   return (
     <div style={{
-      fontFamily: 'Inter, sans-serif', backgroundColor: C.bg, minHeight: '100vh',
+      fontFamily: 'Inter Variable, sans-serif', backgroundColor: C.bg, minHeight: '100vh',
       color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: '1.5rem',
     }}>
       <div style={{ width: '100%', maxWidth: 360 }}>
         <div style={{
-          fontFamily: 'Fraunces, serif', fontSize: FONT.h1, fontWeight: 700,
+          fontFamily: 'Fraunces Variable, serif', fontSize: FONT.h1, fontWeight: 700,
           textAlign: 'center', marginBottom: '1.5rem', lineHeight: 1,
         }}>
           Kalima<span style={{ color: C.gold }}>+</span>
         </div>
 
         <form onSubmit={onSubmit} style={{ ...card, padding: '1.5rem' }}>
-          <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, fontWeight: 600, margin: '0 0 1.25rem' }}>
+          <h1 style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, fontWeight: 600, margin: '0 0 1.25rem' }}>
             {t(`login.titles.${mode}`)}
           </h1>
 
