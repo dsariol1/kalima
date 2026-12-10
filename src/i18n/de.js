@@ -114,6 +114,11 @@ export const de = {
   flashcard: {
     badgeRecognition: 'Erkennen',
     verseRef: 'Quran {ref}',
+    playVerse: 'Vers anhören',
+    verseLoading: 'Lädt …',
+    stopVerse: 'Stopp',
+    verseUnavailable: 'Audio nicht verfügbar',
+    reciter: 'Rezitation: {name}',
     badgeProduction: 'Produzieren',
     correct: '✓ Richtig',
     wrong: '✗ Nicht ganz',

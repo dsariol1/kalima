@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Keyboard, Share2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, Share2, Volume2, Square } from 'lucide-react';
 import { checkAnswer } from '../utils/answerCheck.js';
 import ArabicKeyboard from './ArabicKeyboard.jsx';
 import { useT, useLang } from '../i18n/i18n.jsx';
@@ -7,6 +7,7 @@ import { meaning, exampleText, rootMeaningText } from '../i18n/content.js';
 import { C, card as cardStyle, primaryBtn, linkBtn, inputStyle, pill, FONT, SPACE } from '../theme.js';
 import { ROOT_KEYS } from '../data/rootKeys.js';
 import { highlightWord } from '../utils/verseHighlight.js';
+import { RECITER, verseAudioUrl, cachedVerseAudio, storeVerseAudio } from '../utils/verseAudio.js';
 
 // Der Wurzel-Explorer-Prototyp kennt bisher nur die Wurzeln aus
 // rootFamilies.js (Liste in rootKeys.js). Der Einstiegslink erscheint deshalb nur für Karten mit
@@ -68,6 +69,65 @@ function RootFamily({ card, family, onExploreRoot }) {
   );
 }
 
+// "Vers anhören" unter Quran-Beispielen. Spielt aus dem Cache, wenn der Vers
+// schon einmal geladen wurde (offline), sonst direkt von der Quelle und legt
+// ihn nebenbei in den Cache. Details in utils/verseAudio.js.
+function VerseAudio({ verseRef }) {
+  const { t } = useT();
+  const audioRef = useRef(null);
+  const [cachedSrc, setCachedSrc] = useState(null);
+  const [state, setState] = useState('idle'); // idle | loading | playing | error
+
+  // Quelle vorbereiten, solange die Karte offen ist: iOS erlaubt play() nur
+  // synchron im Klick. Beim Schliessen Ton aus und Blob-URL freigeben.
+  useEffect(() => {
+    let alive = true;
+    let blobUrl = null;
+    cachedVerseAudio(verseRef).then((u) => {
+      if (alive) { blobUrl = u; setCachedSrc(u); } else if (u) URL.revokeObjectURL(u);
+    });
+    return () => {
+      alive = false;
+      audioRef.current?.pause();
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    };
+  }, [verseRef]);
+
+  const toggle = () => {
+    let a = audioRef.current;
+    if (a && state === 'playing') { a.pause(); return; }
+    if (!a) {
+      a = new Audio(cachedSrc ?? verseAudioUrl(verseRef));
+      a.onplaying = () => setState('playing');
+      a.onpause = () => setState('idle');
+      a.onended = () => setState('idle');
+      a.onerror = () => setState('error');
+      audioRef.current = a;
+      if (!cachedSrc) storeVerseAudio(verseRef);
+    }
+    setState('loading');
+    a.currentTime = 0;
+    a.play().catch(() => setState('error'));
+  };
+
+  const label = {
+    idle: t('flashcard.playVerse'),
+    loading: t('flashcard.verseLoading'),
+    playing: t('flashcard.stopVerse'),
+    error: t('flashcard.verseUnavailable'),
+  }[state];
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={state === 'error'}
+      style={{ ...linkBtn, margin: '2px auto 0', justifyContent: 'center' }}
+    >
+      {state === 'playing' ? <Square size={14} /> : <Volume2 size={14} />} {label}
+    </button>
+  );
+}
+
 function Example({ card }) {
   const { t } = useT();
   const lang = useLang();
@@ -88,8 +148,11 @@ function Example({ card }) {
       )}
       {/* Quran-Beispiele tragen statt einer Übersetzung die Stelle (Sure:Vers). */}
       {card.example.ref && (
-        <div style={{ fontSize: FONT.xs, color: C.textSoft }}>{t('flashcard.verseRef', { ref: card.example.ref })}</div>
+        <div style={{ fontSize: FONT.xs, color: C.textSoft }}>
+          {t('flashcard.verseRef', { ref: card.example.ref })} · {t('flashcard.reciter', { name: RECITER })}
+        </div>
       )}
+      {card.example.ref && <VerseAudio verseRef={card.example.ref} />}
     </div>
   );
 }

@@ -25,7 +25,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // Alte App-Caches weg; der Vers-Audio-Cache (kalima-audio-*, siehe
+      // src/utils/verseAudio.js) bleibt über Updates hinweg.
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && !k.startsWith('kalima-audio-')).map((k) => caches.delete(k))))
       .then(() => caches.open(CACHE))
       .then(pruneAssets)
       .then(() => self.clients.claim())
