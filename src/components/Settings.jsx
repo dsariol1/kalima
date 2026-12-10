@@ -189,8 +189,12 @@ export default function Settings({
           step={1}
           value={retentionPct}
           onChange={(e) => onRetentionChange(Number(e.target.value) / 100)}
+          aria-describedby="retention-hint"
           style={{ width: '100%', marginTop: 6, accentColor: C.primary }}
         />
+        <span id="retention-hint" style={{ display: 'block', fontSize: FONT.xs, color: C.textSoft, lineHeight: 1.5 }}>
+          {t('settings.retentionHint')}
+        </span>
       </label>
 
       <span style={label}>{t('settings.directions')}</span>
