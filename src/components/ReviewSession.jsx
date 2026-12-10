@@ -6,7 +6,7 @@ import { RATINGS } from '../srs/scheduler.js';
 import Flashcard from './Flashcard.jsx';
 import GradeButtons from './GradeButtons.jsx';
 import ProgressBar from './ProgressBar.jsx';
-import { useT } from '../i18n/i18n.jsx';
+import { useT, useLang } from '../i18n/i18n.jsx';
 import { C, card, backBtn, primaryBtn, FONT, SPACE } from '../theme.js';
 
 const FIELD_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
@@ -15,7 +15,8 @@ const FIELD_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 // that all lives in useReview / the scheduler wrapper.
 export default function ReviewSession({ scope, scopeLabel, exitLabel, progressMap, customVocab, harakat, newPerSession, newToday, directions, onProgressChange, onExit, onExploreRoot }) {
   const { t } = useT();
-  const { current, direction, currentCard, revealed, reveal, grade, stats, remaining, total, done } = useReview({
+  const lang = useLang();
+  const { current, direction, currentCard, revealed, reveal, grade, stats, remaining, total, done, limitReached, nextDue } = useReview({
     scope, progressMap, customVocab, onProgressChange, newPerSession, newToday, directions,
   });
   // Lives here (not in Flashcard, which remounts per card) so it stays open
@@ -85,14 +86,28 @@ export default function ReviewSession({ scope, scopeLabel, exitLabel, progressMa
       ) : (
         <div style={{ ...card, padding: '2rem 1.5rem', textAlign: 'center' }}>
           <Sparkles size={22} color={C.gold} style={{ marginBottom: 10 }} />
-          <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.lg, marginBottom: SPACE.sm }}>{t('review.roundDone')}</div>
-          <div style={{ fontSize: FONT.base, color: C.textSoft }}>
-            {t('review.practiced', { reviewed: stats.reviewed })}
-            {stats.again > 0
-              ? t('review.summaryKnown', { known: stats.reviewed - stats.again, again: stats.again })
-              : t('review.summaryAll')}
-            .
+          <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.lg, marginBottom: SPACE.sm }}>
+            {stats.reviewed > 0 ? t('review.roundDone') : t('review.nothingToday')}
           </div>
+          {stats.reviewed > 0 && (
+            <div style={{ fontSize: FONT.base, color: C.textSoft }}>
+              {t('review.practiced', { reviewed: stats.reviewed })}
+              {stats.again > 0
+                ? t('review.summaryKnown', { known: stats.reviewed - stats.again, again: stats.again })
+                : t('review.summaryAll')}
+              .
+            </div>
+          )}
+          {(limitReached || stats.reviewed === 0) && (
+            <div style={{ fontSize: FONT.base, color: C.textSoft, marginTop: SPACE.xs }}>
+              {limitReached ? t('review.limitReached') : t('review.nothingDue')}
+            </div>
+          )}
+          {nextDue && (
+            <div style={{ fontSize: FONT.sm, color: C.textSoft, marginTop: SPACE.xs }}>
+              {t('review.nextDue', { when: formatWhen(nextDue, lang, t) })}
+            </div>
+          )}
           <button onClick={onExit} style={{ ...primaryBtn, marginTop: 16 }}>
             {t('review.backToBook')}
           </button>
@@ -100,4 +115,15 @@ export default function ReviewSession({ scope, scopeLabel, exitLabel, progressMa
       )}
     </div>
   );
+}
+
+// "14:32" today, "morgen 08:10" tomorrow, otherwise "Fr., 12.12., 08:10".
+function formatWhen(date, lang, t) {
+  const locale = lang === 'en' ? 'en-GB' : 'de-CH';
+  const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(date) - startOf(new Date())) / 86_400_000);
+  if (days <= 0) return time;
+  if (days === 1) return `${t('review.tomorrow')} ${time}`;
+  return date.toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 }

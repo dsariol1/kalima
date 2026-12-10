@@ -7,12 +7,18 @@ import BookHeader from './BookHeader.jsx';
 
 // One book's chapters and actions — reached from BookList. "Ganzes Buch
 // üben" and each chapter row hand a scope off to ReviewSession via onStart.
-export default function BookDetail({ book, progressMap, directions, onStart, onAddWord, onBulkAddWords, onBack }) {
+export default function BookDetail({ book, progressMap, directions, newBudget, onStart, onAddWord, onBulkAddWords, onBack }) {
   const { t, tn } = useT();
   const lang = useLang();
   const unitTitle = (u) => (lang === 'en' ? (u.titleEn ?? u.titleDe) : u.titleDe);
   const bookItems = useMemo(() => book.units.flatMap((u) => u.items), [book]);
   const bookCounts = useMemo(() => countDueFresh(bookItems, progressMap, directions), [bookItems, progressMap, directions]);
+  // New cards a round would actually introduce today (daily limit per
+  // direction), not all unseen cards in the book. Null until the budget is
+  // loaded — then the plain total is shown.
+  const freshToday = newBudget
+    ? directions.reduce((sum, d) => sum + Math.min(bookCounts.freshBy[d], newBudget[d] ?? 0), 0)
+    : null;
 
   return (
     <div>
@@ -33,7 +39,9 @@ export default function BookDetail({ book, progressMap, directions, onStart, onA
         >
           <BookOpen size={15} />
           {t('bookDetail.wholeBook')}
-          {(bookCounts.due > 0 || bookCounts.fresh > 0) && (
+          {freshToday !== null ? (
+            <span style={{ opacity: 0.85, fontWeight: 400 }}>{t('bookDetail.wholeBookCountsToday', { due: bookCounts.due, fresh: freshToday })}</span>
+          ) : (bookCounts.due > 0 || bookCounts.fresh > 0) && (
             <span style={{ opacity: 0.85, fontWeight: 400 }}>{t('bookDetail.wholeBookCounts', { due: bookCounts.due, fresh: bookCounts.fresh })}</span>
           )}
         </button>

@@ -61,8 +61,12 @@ function isLocalOnlySetting(key) {
 // Zeile als schmutzig markieren. Fire-and-forget (nicht awaitet) — gleiche
 // Schreibweise wie die Datenschreibungen selbst, damit der Review-Hot-Path in
 // useReview.js keine zusätzliche Latenz bekommt.
+function syncEntry(table, key) {
+  return { syncKey: `${table}::${key}`, table, key };
+}
+
 function enqueueSync(table, key) {
-  db.syncQueue.put({ syncKey: `${table}::${key}`, table, key });
+  db.syncQueue.put(syncEntry(table, key));
 }
 
 // --- progress ---
@@ -196,7 +200,9 @@ export async function exportAll() {
     db.reviews.toArray(),
     db.settings.toArray(),
   ]);
-  return { progress, customVocab, reviews, settings };
+  // Never export device-only settings: `pbAuth` is a bearer token, and a
+  // backup file must not log its holder into the account.
+  return { progress, customVocab, reviews, settings: settings.filter((s) => !isLocalOnlySetting(s.key)) };
 }
 
 // Non-destructive restore: bulkPut upserts by primary key, so importing never
@@ -208,8 +214,20 @@ export async function importAll(payload) {
   }
   const progress = reviveDates(payload.progress || [], ['due', 'last_review', 'clientUpdatedAt']);
   const customVocab = reviveDates(payload.customVocab || [], ['clientUpdatedAt']);
-  const reviews = reviveDates(payload.reviews || [], ['reviewedAt', 'clientUpdatedAt']);
-  const settings = reviveDates(payload.settings || [], ['clientUpdatedAt']);
+  // Device-only keys (auth token, sync watermark, migration flags) are never
+  // taken from a file — importing someone else's backup must not switch the
+  // account or confuse the sync.
+  const settings = reviveDates(
+    (payload.settings || []).filter((s) => s && typeof s.key === 'string' && !isLocalOnlySetting(s.key)),
+    ['clientUpdatedAt'],
+  );
+  // Reviews are keyed by their device-independent localId, not the local
+  // autoincrement logId (which would overwrite unrelated rows). Old backups
+  // without localId get one; rows already present are skipped.
+  const knownReviews = await existingReviewLocalIds();
+  const reviews = reviveDates(payload.reviews || [], ['reviewedAt', 'clientUpdatedAt'])
+    .filter((r) => !r.localId || !knownReviews.has(r.localId))
+    .map(({ logId: _logId, ...r }) => ({ ...r, localId: r.localId || crypto.randomUUID() }));
   if (![progress, customVocab, reviews, settings].some((a) => a.length)) {
     throw new Error('Sicherungsdatei enthält keine bekannten Daten.');
   }
@@ -217,9 +235,17 @@ export async function importAll(payload) {
   await db.transaction('rw', db.progress, db.customVocab, db.reviews, db.settings, async () => {
     if (customVocab.length) await db.customVocab.bulkPut(customVocab);
     if (progress.length) await db.progress.bulkPut(progress);
-    if (reviews.length) await db.reviews.bulkPut(reviews);
+    if (reviews.length) await db.reviews.bulkAdd(reviews);
     if (settings.length) await db.settings.bulkPut(settings);
   });
+
+  // Imported rows go to the cloud like any other local edit.
+  await db.syncQueue.bulkPut([
+    ...progress.map((r) => syncEntry('progress', r.id)),
+    ...customVocab.map((r) => syncEntry('customVocab', r.id)),
+    ...reviews.map((r) => syncEntry('reviews', r.localId)),
+    ...settings.map((r) => syncEntry('settings', r.key)),
+  ]);
 
   return {
     progress: progress.length,
@@ -242,7 +268,25 @@ export function readSyncQueue() {
 // Öffentliches, awaitbares Enqueue — von der Migration genutzt, die alle
 // bestehenden lokalen Zeilen zum Hochladen markiert und danach synct.
 export async function enqueueForSync(table, key) {
-  await db.syncQueue.put({ syncKey: `${table}::${key}`, table, key });
+  await db.syncQueue.put(syncEntry(table, key));
+}
+
+// Number of local edits not yet pushed — shown before logout, because
+// clearLocalData() below would discard them.
+export function syncQueueSize() {
+  return db.syncQueue.count();
+}
+
+// Wipes everything that belongs to the signed-in account, so the next
+// account on this device neither sees it nor gets it migrated into its own
+// cloud data. Only the display preferences (theme, language) stay, so the
+// login screen keeps looking the same.
+const DEVICE_PREFS = ['theme', 'lang'];
+export async function clearLocalData() {
+  await db.transaction('rw', [db.progress, db.customVocab, db.reviews, db.settings, db.syncQueue], async () => {
+    await Promise.all([db.progress.clear(), db.customVocab.clear(), db.reviews.clear(), db.syncQueue.clear()]);
+    await db.settings.where('key').noneOf(DEVICE_PREFS).delete();
+  });
 }
 
 // Alt-Reviews (vor v3 angelegt) haben kein localId. Vor der Migration eines

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { ArrowLeft, Settings as SettingsIcon } from 'lucide-react';
 import { buildBookTree } from './data/books.js';
 import { cardId, countDueFresh, isUnlocked, activeDirections } from './srs/cards.js';
-import { loadProgress, loadCustomVocab, addCustomVocab, addCustomVocabMany, exportAll, importAll, getSetting, setSetting, reviewsToday, currentStreak, newCardsToday } from './db/db.js';
+import { loadProgress, loadCustomVocab, addCustomVocab, addCustomVocabMany, exportAll, importAll, getSetting, setSetting, reviewsToday, currentStreak, newCardsToday, clearLocalData } from './db/db.js';
 import { DEFAULT_RETENTION, setRetention as configureRetention } from './srs/scheduler.js';
 import { DEFAULT_NEW_PER_SESSION } from './hooks/useReview.js';
 import Dashboard from './components/Dashboard.jsx';
@@ -18,6 +18,7 @@ import RootExplorer from './components/RootExplorer.jsx';
 import Login from './components/Login.jsx';
 import { pb, logout, changePassword } from './auth/pocketbase.js';
 import { useSync } from './hooks/useSync.js';
+import { flushBeforeLogout } from './db/sync.js';
 import { LangProvider, DEFAULT_LANG, makeT } from './i18n/i18n.jsx';
 import { bookTitle } from './i18n/content.js';
 import { C, card, backBtn, FONT, SPACE } from './theme.js';
@@ -151,6 +152,39 @@ export default function App() {
   const handleProgressChange = useCallback((cardId, card) => {
     setProgressMap((m) => ({ ...m, [cardId]: { id: cardId, ...card } }));
   }, []);
+
+  // Remaining new-card budget per direction for today — the book screen shows
+  // what a round would really introduce, not every unseen card. Reloaded on
+  // each visit, since a round or a sync may have used part of it.
+  useEffect(() => {
+    if (view !== 'bookDetail') return;
+    let cancelled = false;
+    newCardsToday().then((n) => { if (!cancelled) setNewToday(n); });
+    return () => { cancelled = true; };
+  }, [view]);
+
+  const newBudget = useMemo(() => newToday && {
+    recognition: Math.max(0, newPerSession - (newToday.recognition || 0)),
+    production: Math.max(0, newPerSession - (newToday.production || 0)),
+  }, [newToday, newPerSession]);
+
+  // Abmelden: erst letzte Änderungen hochladen, dann bestätigen lassen, dann
+  // lokale Kontodaten löschen — sonst sähe (und migrierte) das nächste Konto
+  // auf diesem Gerät die Daten dieses Kontos.
+  const handleLogout = useCallback(async () => {
+    const pending = await flushBeforeLogout();
+    const { t: tl } = makeT(lang);
+    const msg = pending > 0
+      ? tl('settings.logoutConfirmUnsynced', { count: pending })
+      : tl('settings.logoutConfirm');
+    if (!window.confirm(msg)) return;
+    await clearLocalData();
+    logout();
+    setView('home');
+    setSelectedBookId(null);
+    setScope(null);
+    await loadAll();
+  }, [lang, loadAll]);
 
   const startReview = useCallback(async (s) => {
     setNewToday(await newCardsToday());
@@ -367,7 +401,7 @@ export default function App() {
                 syncStatus={sync.status}
                 lastSyncedAt={sync.lastSyncedAt}
                 userEmail={pb.authStore.record?.email}
-                onLogout={logout}
+                onLogout={handleLogout}
                 onChangePassword={pb.authStore.isValid ? changePassword : undefined}
               />
               <BackupControls onExport={handleExport} onImport={handleImport} />
@@ -380,6 +414,7 @@ export default function App() {
             book={selectedBook}
             progressMap={progressMap}
             directions={directions}
+            newBudget={newBudget}
             onStart={startReview}
             onAddWord={() => setView('add')}
             onBulkAddWords={() => setView('bulkAdd')}

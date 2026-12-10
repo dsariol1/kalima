@@ -234,11 +234,29 @@ export default function Settings({
               <ChangePasswordForm onChangePassword={onChangePassword} />
             </div>
           )}
-          <button type="button" onClick={onLogout} style={{ ...linkBtn, color: C.danger }}>
-            {t('settings.logout')}
-          </button>
+          <LogoutButton onLogout={onLogout} />
         </div>
       )}
     </div>
+  );
+}
+
+// Abmelden gleicht vorher ab (kann dauern) — Knopf bis dahin sperren, damit
+// kein Doppelklick zwei Bestätigungsdialoge öffnet.
+function LogoutButton({ onLogout }) {
+  const { t } = useT();
+  const [busy, setBusy] = useState(false);
+  const click = async () => {
+    setBusy(true);
+    try {
+      await onLogout();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" onClick={click} disabled={busy} style={{ ...linkBtn, color: C.danger, opacity: busy ? 0.6 : 1 }}>
+      {busy ? t('settings.loggingOut') : t('settings.logout')}
+    </button>
   );
 }
