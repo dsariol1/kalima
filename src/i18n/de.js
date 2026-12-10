@@ -34,6 +34,9 @@ export const de = {
     newPerSessionHint: '(je Richtung)',
     account: 'Konto',
     logout: 'Abmelden',
+    logoutConfirm: 'Abmelden? Dein Lernstand ist in der Cloud gesichert und wird von diesem Gerät entfernt.',
+    logoutConfirmUnsynced: 'Achtung: {count} Änderungen sind noch nicht in der Cloud (offline oder Server nicht erreichbar). Beim Abmelden gehen sie verloren. Vorher unten „Exportieren“ nutzen. Trotzdem abmelden?',
+    loggingOut: 'Wird abgeglichen …',
     changePassword: {
       trigger: 'Passwort ändern',
       old: 'Aktuelles Passwort',
@@ -94,6 +97,11 @@ export const de = {
     practiced: '{reviewed} Karten geübt',
     summaryKnown: ' · {known} gewusst, {again}× nochmal',
     summaryAll: ' · alle gewusst',
+    nothingToday: 'Für heute geschafft',
+    limitReached: 'Tageslimit für neue Karten erreicht. Morgen kommen neue dazu.',
+    nothingDue: 'Gerade ist keine Karte fällig.',
+    nextDue: 'Nächste Wiederholung: {when}',
+    tomorrow: 'morgen',
     backToBook: 'Zurück zum Buch',
   },
 
@@ -145,6 +153,7 @@ export const de = {
   bookDetail: {
     wholeBook: 'Ganzes Buch üben',
     wholeBookCounts: '· {due} fällig, {fresh} neu',
+    wholeBookCountsToday: '· {due} fällig, {fresh} neu heute',
     unitPracticeAria: '{unit} üben',
     unitDueSuffix: ' · {due} fällig',
     addWord: 'Eigenes Wort hinzufügen',

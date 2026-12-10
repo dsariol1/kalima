@@ -29,6 +29,9 @@ export function useReview({
   // Größe der Runde bei Start — Nenner für den Fortschrittsbalken. Ein Ref,
   // weil er nur beim Aufbau der Queue gesetzt wird, nicht bei jeder Karte.
   const initialTotal = useRef(0);
+  // True when unseen cards were held back by the daily limit — lets the end
+  // screen say "limit reached" instead of a misleading "all known".
+  const limitReached = useRef(false);
 
   const vocab = useMemo(
     () => vocabForScope(scope, customVocab),
@@ -61,10 +64,13 @@ export function useReview({
         }
       }
     }
+    const budgetRec = Math.max(0, newPerSession - (newToday.recognition || 0));
+    const budgetProd = Math.max(0, newPerSession - (newToday.production || 0));
+    limitReached.current = freshRecognition.length > budgetRec || freshProduction.length > budgetProd;
     const initialQueue = [
       ...due,
-      ...freshRecognition.slice(0, Math.max(0, newPerSession - (newToday.recognition || 0))),
-      ...freshProduction.slice(0, Math.max(0, newPerSession - (newToday.production || 0))),
+      ...freshRecognition.slice(0, budgetRec),
+      ...freshProduction.slice(0, budgetProd),
     ];
     setQueue(initialQueue);
     initialTotal.current = initialQueue.length;
@@ -99,9 +105,11 @@ export function useReview({
 
       setQueue((q) => {
         const rest = q.slice(1);
-        // If the card is due again very soon (learning step), requeue it a
-        // few positions back so it recurs this session without repeating now.
-        if (new Date(next.due).getTime() <= Date.now() + 60 * 1000) {
+        // "Nochmal" (or a card due again within a minute) is requeued a few
+        // positions back so it recurs this session without repeating now.
+        // Again must not depend on the clock: FSRS gives it a 2-minute
+        // learning step, which a pure due-time check would never catch.
+        if (isAgain || new Date(next.due).getTime() <= Date.now() + 60 * 1000) {
           const at = Math.min(rest.length, 3);
           const copy = rest.slice();
           copy.splice(at, 0, q[0]);
@@ -125,5 +133,18 @@ export function useReview({
     remaining: queue.length,
     total: initialTotal.current,
     done: queue.length === 0,
+    limitReached: limitReached.current,
+    // Earliest upcoming review in this scope, for the end screen. Only
+    // computed once the round is over (not on every card).
+    nextDue: queue.length === 0 ? earliestDue(cardState.current) : null,
   };
+}
+
+function earliestDue(cards) {
+  let min = null;
+  for (const c of Object.values(cards)) {
+    const t = new Date(c.due).getTime();
+    if (Number.isFinite(t) && (min === null || t < min)) min = t;
+  }
+  return min === null ? null : new Date(min);
 }

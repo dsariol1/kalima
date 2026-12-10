@@ -12,7 +12,7 @@ import { pb, currentUserId } from '../auth/pocketbase.js';
 import {
   readSyncQueue, removeSyncEntries, getSyncRow, bulkPutRaw,
   existingReviewLocalIds, bulkAddReviews, getSetting, setSetting,
-  exportAll, enqueueForSync, backfillReviewLocalIds,
+  exportAll, enqueueForSync, backfillReviewLocalIds, syncQueueSize,
 } from './db.js';
 
 // --- Datums-Helfer ---
@@ -225,6 +225,19 @@ export async function runSync() {
   } finally {
     running = false;
   }
+}
+
+// --- Logout ---
+// Letzter Push vor dem Abmelden. Gibt zurück, wie viele lokale Änderungen
+// danach noch nicht auf dem Server sind (offline / Server weg) — die würden
+// beim Löschen der lokalen Daten verloren gehen, der Aufrufer fragt dann nach.
+export async function flushBeforeLogout() {
+  try {
+    await syncPush();
+  } catch {
+    // Offline/Serverfehler: zählt unten als nicht synchronisiert.
+  }
+  return syncQueueSize();
 }
 
 // --- Erst-Login-Migration ---

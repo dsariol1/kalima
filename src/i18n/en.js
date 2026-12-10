@@ -34,6 +34,9 @@ export const en = {
     newPerSessionHint: '(per direction)',
     account: 'Account',
     logout: 'Sign out',
+    logoutConfirm: 'Sign out? Your progress is saved in the cloud and will be removed from this device.',
+    logoutConfirmUnsynced: 'Warning: {count} changes are not in the cloud yet (offline or server unreachable). Signing out will lose them. Use "Export" below first. Sign out anyway?',
+    loggingOut: 'Syncing …',
     changePassword: {
       trigger: 'Change password',
       old: 'Current password',
@@ -93,6 +96,11 @@ export const en = {
     practiced: '{reviewed} cards practiced',
     summaryKnown: ' · {known} known, {again}× again',
     summaryAll: ' · all known',
+    nothingToday: 'Done for today',
+    limitReached: 'Daily limit for new cards reached. More tomorrow.',
+    nothingDue: 'No cards are due right now.',
+    nextDue: 'Next review: {when}',
+    tomorrow: 'tomorrow',
     backToBook: 'Back to book',
   },
 
@@ -144,6 +152,7 @@ export const en = {
   bookDetail: {
     wholeBook: 'Practice whole book',
     wholeBookCounts: '· {due} due, {fresh} new',
+    wholeBookCountsToday: '· {due} due, {fresh} new today',
     unitPracticeAria: 'Practice {unit}',
     unitDueSuffix: ' · {due} due',
     addWord: 'Add your own word',

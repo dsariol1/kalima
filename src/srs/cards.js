@@ -30,14 +30,16 @@ export function activeDirections(recognitionOnly) {
 export function countDueFresh(items, progressMap, directions = DIRECTIONS, now = Date.now()) {
   let due = 0;
   let fresh = 0;
+  // Fresh cards per direction — the daily new-card limit applies per direction.
+  const freshBy = { recognition: 0, production: 0 };
   for (const v of items) {
     const recProgress = progressMap[cardId(v.id, 'recognition')];
     for (const direction of directions) {
       if (direction === 'production' && !isUnlocked('production', recProgress)) continue;
       const p = progressMap[cardId(v.id, direction)];
-      if (!p) fresh += 1;
+      if (!p) { fresh += 1; freshBy[direction] += 1; }
       else if (new Date(p.due).getTime() <= now) due += 1;
     }
   }
-  return { due, fresh };
+  return { due, fresh, freshBy };
 }
