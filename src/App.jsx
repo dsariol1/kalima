@@ -329,7 +329,7 @@ export default function App() {
   return (
     <LangProvider lang={lang}>
     <div style={{
-      fontFamily: 'Inter, sans-serif', backgroundColor: C.bg, minHeight: '100vh',
+      fontFamily: 'Inter Variable, sans-serif', backgroundColor: C.bg, minHeight: '100vh',
       color: C.text, padding: '1.5rem 1rem 3rem',
     }}>
       <div style={{ maxWidth: 560, margin: '0 auto' }}>
@@ -339,7 +339,7 @@ export default function App() {
         }}>
           {/* Text-Wortmarke in der Display-Schrift der Begrüßung; das
               goldene Plus ist das Markenzeichen. */}
-          <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.h2, fontWeight: 700, color: C.text, lineHeight: 1 }}>
+          <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.h2, fontWeight: 700, color: C.text, lineHeight: 1 }}>
             Kalima<span style={{ color: C.gold }}>+</span>
           </div>
           {/* Harakat toggle only matters while a word is being quizzed. */}
@@ -417,7 +417,7 @@ export default function App() {
               <ArrowLeft size={15} /> {t('common.start')}
             </button>
             <div style={{ ...card, padding: '1.25rem' }}>
-              <h2 style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, fontWeight: 600, margin: '0 0 0.5rem' }}>
+              <h2 style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, fontWeight: 600, margin: '0 0 0.5rem' }}>
                 {t('settings.heading')}
               </h2>
               <Settings
@@ -502,7 +502,7 @@ export default function App() {
       {explorer && (
         <div style={{
           position: 'fixed', inset: 0, zIndex: 20, overflowY: 'auto',
-          backgroundColor: C.bg, fontFamily: 'Inter, sans-serif', color: C.text,
+          backgroundColor: C.bg, fontFamily: 'Inter Variable, sans-serif', color: C.text,
           padding: '1.5rem 1.5rem 3rem',
         }}>
           <div style={{ maxWidth: 1080, margin: '0 auto' }}>
@@ -531,7 +531,7 @@ function SkeletonBlock({ style }) {
 function AppSkeleton() {
   return (
     <div style={{
-      fontFamily: 'Inter, sans-serif', backgroundColor: C.bg, minHeight: '100vh',
+      fontFamily: 'Inter Variable, sans-serif', backgroundColor: C.bg, minHeight: '100vh',
       padding: '1.5rem 1rem 3rem',
     }}>
       <div style={{ maxWidth: 560, margin: '0 auto' }}>
@@ -539,7 +539,7 @@ function AppSkeleton() {
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           borderBottom: `1px solid ${C.border}`, paddingBottom: '0.85rem', marginBottom: '1.5rem',
         }}>
-          <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.h2, fontWeight: 700, color: C.textSoft, lineHeight: 1 }}>
+          <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.h2, fontWeight: 700, color: C.textSoft, lineHeight: 1 }}>
             Kalima+
           </div>
         </div>

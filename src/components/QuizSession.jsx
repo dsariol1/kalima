@@ -103,7 +103,7 @@ export default function QuizSession({ allItems, progressMap, recognitionOnly, on
         {header}
         <div style={{ ...card, padding: '2rem 1.5rem', textAlign: 'center' }}>
           <Puzzle size={22} color={C.gold} style={{ marginBottom: 10 }} />
-          <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.lg, marginBottom: SPACE.sm }}>
+          <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.lg, marginBottom: SPACE.sm }}>
             {t('quiz.notEnoughTitle')}
           </div>
           <div style={{ fontSize: FONT.base, color: C.textSoft }}>
@@ -123,7 +123,7 @@ export default function QuizSession({ allItems, progressMap, recognitionOnly, on
         {header}
         <div style={{ ...card, padding: '2rem 1.5rem', textAlign: 'center' }}>
           <Sparkles size={22} color={C.gold} style={{ marginBottom: 10 }} />
-          <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.lg, marginBottom: SPACE.sm }}>{t('quiz.done')}</div>
+          <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.lg, marginBottom: SPACE.sm }}>{t('quiz.done')}</div>
           <div style={{ fontSize: FONT.base, color: C.textSoft }}>
             {t('quiz.score', { correct, total: round.length })} {t(resultKey(correct, round.length))}
           </div>

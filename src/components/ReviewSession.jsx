@@ -86,7 +86,7 @@ export default function ReviewSession({ scope, scopeLabel, exitLabel, doneLabel,
       ) : (
         <div style={{ ...card, padding: '2rem 1.5rem', textAlign: 'center' }}>
           <Sparkles size={22} color={C.gold} style={{ marginBottom: 10 }} />
-          <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.lg, marginBottom: SPACE.sm }}>
+          <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.lg, marginBottom: SPACE.sm }}>
             {stats.reviewed > 0 ? t('review.roundDone') : t('review.nothingToday')}
           </div>
           {stats.reviewed > 0 && (

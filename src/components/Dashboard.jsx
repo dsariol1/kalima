@@ -38,7 +38,7 @@ function GoalRing({ done, goal }) {
         position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', lineHeight: 1.1,
       }}>
-        <span style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.lg, fontWeight: 600, color: C.primary }}>
+        <span style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.lg, fontWeight: 600, color: C.primary }}>
           {done}
         </span>
         <span style={{ fontSize: 9, color: C.textSoft }}>{t('dashboard.today')}</span>
@@ -55,7 +55,7 @@ function StreakBadge({ streak }) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
         <Flame size={18} color={active ? C.gold : C.textSoft} fill={active ? C.goldSoft : 'none'} />
         {active && (
-          <span style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, fontWeight: 600, color: C.gold }}>
+          <span style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, fontWeight: 600, color: C.gold }}>
             {streak}
           </span>
         )}
@@ -87,7 +87,7 @@ function ToolCard({ tool }) {
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.md, fontWeight: 600, color: C.text }}>
+          <span style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.md, fontWeight: 600, color: C.text }}>
             {tool.name}
           </span>
           {tool.badge && <span style={pill(tool.badgeColor)}>{tool.badge}</span>}
@@ -126,12 +126,12 @@ function TodayCard({ plan, doneToday, streak, onStart }) {
           <div style={{ fontSize: FONT.base, color: open > 0 ? C.text : C.textSoft }}>
             {open > 0 ? (
               <>
-                <span style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, fontWeight: 600, color: C.primary }}>{due}</span>
+                <span style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, fontWeight: 600, color: C.primary }}>{due}</span>
                 {' '}{t('dashboard.dueShort')}
                 {fresh !== null && (
                   <>
                     {' · '}
-                    <span style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.xl, fontWeight: 600, color: C.gold }}>{fresh}</span>
+                    <span style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, fontWeight: 600, color: C.gold }}>{fresh}</span>
                     {' '}{t('dashboard.freshShort')}
                   </>
                 )}
@@ -190,7 +190,7 @@ export default function Dashboard({ todayTotals, todayPlan, doneToday, streak, q
 
   return (
     <>
-      <h1 style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.h2, fontWeight: 600, margin: '0 0 0.9rem' }}>
+      <h1 style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.h2, fontWeight: 600, margin: '0 0 0.9rem' }}>
         {greeting}
       </h1>
 

@@ -514,7 +514,7 @@ export default function RootExplorer({ onBack, initialRootKey, initialCenterAr, 
     <div ref={wrapRef}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem' }}>
         <button onClick={onBack} style={backBtn}><ArrowLeft size={15} /> {t('common.back')}</button>
-        <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.md, fontWeight: 700, color: C.text, lineHeight: 1 }}>
+        <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.md, fontWeight: 700, color: C.text, lineHeight: 1 }}>
           Kalima<span style={{ color: C.gold }}>+</span>
         </div>
       </div>
@@ -556,7 +556,7 @@ export default function RootExplorer({ onBack, initialRootKey, initialCenterAr, 
       )}
       {view === 'patterns' && (
         <div style={{ marginBottom: 14, borderBottom: `1px solid ${C.border}`, paddingBottom: 10 }}>
-          <span style={{ fontFamily: 'Fraunces, serif', fontSize: 19, fontWeight: 600 }}>{t('rootExplorer.patternsTitle')}</span>
+          <span style={{ fontFamily: 'Fraunces Variable, serif', fontSize: 19, fontWeight: 600 }}>{t('rootExplorer.patternsTitle')}</span>
           <span style={{ fontSize: 12.5, color: C.textSoft, marginInlineStart: 10 }}>
             {t('rootExplorer.patternsSubtitle')}
           </span>

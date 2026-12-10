@@ -1,5 +1,5 @@
-/* Fonts werden in index.html per <link> geladen (preconnect + nicht
-   render-blockierendes @import) statt hier. */
+/* Schriften kommen aus den @fontsource-Paketen (Import in main.jsx) und
+   werden mitgebaut — keine Anfragen an Google Fonts. */
 
 * { box-sizing: border-box; }
 

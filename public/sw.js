@@ -2,13 +2,12 @@
 //
 // - Page (navigation): network first, so a new deploy shows up on the next
 //   start; after 3 s or offline the last cached page is used.
-// - Own files (/assets/* have content hashes): cache first.
-// - Google Fonts: served from cache, refreshed in the background.
+// - Own files (/assets/* have content hashes, fonts included): cache first.
 // Learning data never passes through here — it lives in IndexedDB (Dexie).
 
-const CACHE = 'kalima-v1';
+// v2: fonts are bundled now; drops the old Google Fonts entries.
+const CACHE = 'kalima-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -40,13 +39,15 @@ async function networkFirstPage(request) {
   }
 }
 
-// Drop bundles of earlier deploys: every /assets/ file the current page does
-// not reference. (The app has no lazily loaded chunks; with code splitting
-// this would need the build manifest instead.)
+// Drop bundles of earlier deploys: every /assets/*.js|css the current page
+// does not reference. Fonts are kept: the page only references them through
+// the CSS, and their hashed names change only when the font itself does.
+// (The app has no lazily loaded chunks; with code splitting this would need
+// the build manifest instead.)
 async function pruneAssets(cache, html) {
   for (const req of await cache.keys()) {
     const path = new URL(req.url).pathname;
-    if (path.startsWith('/assets/') && !html.includes(path)) await cache.delete(req);
+    if (/^\/assets\/.*\.(js|css)$/.test(path) && !html.includes(path)) await cache.delete(req);
   }
 }
 
@@ -59,18 +60,6 @@ async function cacheFirst(request) {
   return response;
 }
 
-async function staleWhileRevalidate(request) {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match(request);
-  const refresh = fetch(request)
-    .then((response) => {
-      if (response.ok || response.type === 'opaque') cache.put(request, response.clone());
-      return response;
-    })
-    .catch(() => hit);
-  return hit || refresh;
-}
-
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -80,8 +69,6 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirstPage(request));
   } else if (url.origin === self.location.origin) {
     event.respondWith(cacheFirst(request));
-  } else if (FONT_HOSTS.includes(url.hostname)) {
-    event.respondWith(staleWhileRevalidate(request));
   }
   // Everything else (e.g. a sync backend) goes straight to the network.
 });

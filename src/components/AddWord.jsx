@@ -59,7 +59,7 @@ export default function AddWord({ bookId, units, exitLabel, onSave, onCancel }) 
       </button>
 
       <div style={{ ...card, padding: '1.25rem' }}>
-        <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.lg, marginBottom: 14 }}>{t('addWord.title')}</div>
+        <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.lg, marginBottom: 14 }}>{t('addWord.title')}</div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>

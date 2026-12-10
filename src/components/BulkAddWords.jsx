@@ -44,7 +44,7 @@ export default function BulkAddWords({ bookId, units, exitLabel, onSave, onCance
       </button>
 
       <div style={{ ...card, padding: '1.25rem' }}>
-        <div style={{ fontFamily: 'Fraunces, serif', fontSize: FONT.lg, marginBottom: 4 }}>{t('bulkAdd.title')}</div>
+        <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.lg, marginBottom: 4 }}>{t('bulkAdd.title')}</div>
         <div style={{ fontSize: FONT.sm, color: C.textSoft, marginBottom: 14 }}>
           {t('bulkAdd.formatHelp')} <code>{t('bulkAdd.formatCode')}</code> {t('bulkAdd.formatNote')}
         </div>
