@@ -56,8 +56,8 @@ export default function ReviewSession({ scope, scopeLabel, exitLabel, doneLabel,
   }, [current, direction, revealed, reveal, grade]);
 
   return (
-    <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: SPACE.lg }}>
         <button onClick={onExit} style={{ ...backBtn, flexShrink: 0 }}>
           <ArrowLeft size={15} /> {exitLabel || t('common.back')}
         </button>
@@ -72,7 +72,7 @@ export default function ReviewSession({ scope, scopeLabel, exitLabel, doneLabel,
       {!done && current ? (
         <>
           <ProgressBar pct={total > 0 ? (total - remaining) / total : 0} />
-          <div style={{ fontSize: FONT.xs, color: C.textSoft, textAlign: 'center', marginTop: 8, marginBottom: SPACE.sm }}>
+          <div style={{ fontSize: FONT.xs, color: C.textSoft, textAlign: 'center', marginTop: SPACE.sm, marginBottom: SPACE.lg }}>
             {t('review.remaining', { remaining, reviewed: stats.reviewed })}
           </div>
           <Flashcard

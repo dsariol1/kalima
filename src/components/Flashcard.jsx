@@ -33,8 +33,8 @@ function RootFamily({ card, family, onExploreRoot }) {
   const rootKey = card.root.join('');
   const canExplore = onExploreRoot && ROOT_EXPLORER_DEMO_ROOTS.has(rootKey);
   return (
-    <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 12 }}>
-      <div dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arMd, letterSpacing: 3, marginBottom: 2 }}>
+    <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: SPACE.xl }}>
+      <div dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arMd, letterSpacing: 3, marginBottom: SPACE.xs }}>
         {card.root.join(' ')}
       </div>
       <div style={{ fontSize: FONT.sm, color: C.textSoft, marginBottom: SPACE.sm }}>
@@ -121,7 +121,10 @@ function VerseAudio({ verseRef }) {
       type="button"
       onClick={toggle}
       disabled={state === 'error'}
-      style={{ ...linkBtn, margin: '2px auto 0', justifyContent: 'center' }}
+      style={{
+        ...linkBtn, margin: `${SPACE.md}px auto 0`, justifyContent: 'center',
+        border: `1px solid ${C.border}`, borderRadius: 999, padding: '0 16px',
+      }}
     >
       {state === 'playing' ? <Square size={14} /> : <Volume2 size={14} />} {label}
     </button>
@@ -134,8 +137,8 @@ function Example({ card }) {
   if (!card.example) return null;
   const translation = exampleText(card.example, lang);
   return (
-    <div style={{ borderTop: `1px solid ${C.border}`, marginTop: 14, paddingTop: 12 }}>
-      <div dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arSm, marginBottom: SPACE.xs }}>
+    <div style={{ borderTop: `1px solid ${C.border}`, marginTop: SPACE.xl, paddingTop: SPACE.xl }}>
+      <div dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arMd, lineHeight: 2, marginBottom: SPACE.sm }}>
         {highlightWord(card.example.ar, card.ar).map((w, i) => (
           <span key={i}>
             {i > 0 && ' '}
@@ -144,11 +147,11 @@ function Example({ card }) {
         ))}
       </div>
       {translation && (
-        <div style={{ fontSize: FONT.sm, color: C.textSoft, fontStyle: 'italic' }}>„{translation}"</div>
+        <div style={{ fontSize: FONT.sm, color: C.textSoft, fontStyle: 'italic', lineHeight: 1.5 }}>„{translation}"</div>
       )}
       {/* Quran-Beispiele tragen statt einer Übersetzung die Stelle (Sure:Vers). */}
       {card.example.ref && (
-        <div style={{ fontSize: FONT.xs, color: C.textSoft }}>
+        <div style={{ fontSize: FONT.xs, color: C.textSoft, lineHeight: 1.5 }}>
           {t('flashcard.verseRef', { ref: card.example.ref })} · {t('flashcard.reciter', { name: RECITER })}
         </div>
       )}
@@ -249,7 +252,7 @@ function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboar
         </div>
       )}
       <ArabicWord card={card} harakat={harakat} />
-      <div style={{ marginTop: 14 }}>
+      <div style={{ marginTop: SPACE.xl }}>
         <RootFamily card={card} family={family} onExploreRoot={onExploreRoot} />
         <Example card={card} />
       </div>
@@ -265,10 +268,10 @@ function RecognitionCard({ card, harakat, revealed, onReveal, family, onExploreR
     <>
       <ArabicWord card={card} harakat={harakat} />
       {!revealed ? (
-        <button onClick={onReveal} style={{ ...primaryBtn, marginTop: 16 }}>{t('flashcard.showMeaning')}</button>
+        <button onClick={onReveal} style={{ ...primaryBtn, marginTop: SPACE.xl }}>{t('flashcard.showMeaning')}</button>
       ) : (
-        <div className="fade-in" style={{ marginTop: 16 }}>
-          <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, marginBottom: SPACE.md }}>{meaning(card, lang)}</div>
+        <div className="fade-in" style={{ marginTop: SPACE.md }}>
+          <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, lineHeight: 1.3, marginBottom: SPACE.xl }}>{meaning(card, lang)}</div>
           <RootFamily card={card} family={family} onExploreRoot={onExploreRoot} />
           <Example card={card} />
         </div>
@@ -294,18 +297,22 @@ export default function Flashcard({ card, direction, harakat, revealed, onReveal
         ...cardStyle,
         padding: '2rem 1.5rem',
         textAlign: 'center',
-        marginBottom: '1.25rem',
+        marginBottom: SPACE.lg,
+        // Füllt den freien Platz der Review-Ansicht; Inhalt mittig.
+        flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center',
       }}
     >
       {badgeColor && (
-        <div style={{ ...pill(badgeColor), display: 'inline-block', marginBottom: 22 }}>
+        <div style={{ ...pill(badgeColor), alignSelf: 'center', marginBottom: SPACE.xl }}>
           {badgeLabel}
         </div>
       )}
-      <Card
-        card={card} harakat={harakat} revealed={revealed} onReveal={onReveal} family={family}
-        showKeyboard={showKeyboard} onToggleKeyboard={onToggleKeyboard} onExploreRoot={onExploreRoot}
-      />
+      <div>
+        <Card
+          card={card} harakat={harakat} revealed={revealed} onReveal={onReveal} family={family}
+          showKeyboard={showKeyboard} onToggleKeyboard={onToggleKeyboard} onExploreRoot={onExploreRoot}
+        />
+      </div>
     </div>
   );
 }
