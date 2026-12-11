@@ -331,10 +331,15 @@ export default function App() {
   return (
     <LangProvider lang={lang}>
     <div style={{
-      fontFamily: 'Inter Variable, sans-serif', backgroundColor: C.bg, minHeight: '100vh',
+      fontFamily: 'Inter Variable, sans-serif', backgroundColor: C.bg, minHeight: '100dvh',
       color: C.text, padding: '1.5rem 1rem 3rem',
+      // Review füllt die Bildschirmhöhe: Karte wächst, Bewertung sitzt unten.
+      ...(view === 'review' && { display: 'flex', flexDirection: 'column' }),
     }}>
-      <div style={{ maxWidth: 560, margin: '0 auto' }}>
+      <div style={{
+        maxWidth: 560, margin: '0 auto',
+        ...(view === 'review' && { width: '100%', flex: 1, display: 'flex', flexDirection: 'column' }),
+      }}>
         <header style={{
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           borderBottom: `1px solid ${C.border}`, paddingBottom: '0.85rem', marginBottom: '1.5rem',
