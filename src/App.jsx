@@ -58,6 +58,7 @@ export default function App() {
   // Anzeigesprache 'de' | 'en'. Schaltet UI-Chrome UND Bedeutungssprache der
   // Vokabeln (ein Schalter für beides). Persistiert wie theme.
   const [lang, setLangState] = useState(DEFAULT_LANG);
+  const [lastBookId, setLastBookId] = useState(null);
   // Mit Backend Pflicht-Login: bis ein gültiger Auth-Token da ist, rendert nur
   // der Login-Screen. Ohne Backend (keine VITE_POCKETBASE_URL) gibt es keinen
   // Login, die App läuft rein lokal. pb.authStore ist über Dexie persistiert (auth/pocketbase.js).
@@ -66,7 +67,7 @@ export default function App() {
   // Kompletter Zustand aus Dexie. Wird beim Mount geladen und nach einem Sync,
   // der Remote-Änderungen gezogen hat, erneut ausgeführt (onSynced).
   const loadAll = useCallback(async () => {
-    const [p, c, r, n, t, h, l, ro] = await Promise.all([
+    const [p, c, r, n, t, h, l, ro, lb] = await Promise.all([
       loadProgress(),
       loadCustomVocab(),
       getSetting('retention', DEFAULT_RETENTION),
@@ -75,7 +76,9 @@ export default function App() {
       getSetting('harakat', true),
       getSetting('lang', DEFAULT_LANG),
       getSetting('recognitionOnly', false),
+      getSetting('lastBookId', null),
     ]);
+    setLastBookId(lb);
     setRecognitionOnly(ro);
     setProgressMap(p);
     setCustomVocab(c);
@@ -156,6 +159,20 @@ export default function App() {
     [tree, selectedBookId]
   );
   const scopeBookId = view === 'review' ? selectedBook?.id : undefined;
+
+  // Zuletzt geöffnetes Buch merken; die Bücherliste zeigt es oben. Ohne
+  // Verlauf steht das Buch des Lernplans oben.
+  const openedBookId = (view === 'bookDetail' || view === 'review') ? selectedBook?.id : undefined;
+  useEffect(() => {
+    if (!openedBookId || openedBookId === lastBookId) return;
+    setLastBookId(openedBookId);
+    setSetting('lastBookId', openedBookId);
+  }, [openedBookId, lastBookId]);
+  const booksInOrder = useMemo(() => {
+    const topId = lastBookId ?? planBook?.id;
+    const top = tree.find((b) => b.id === topId);
+    return top ? [top, ...tree.filter((b) => b !== top)] : tree;
+  }, [tree, lastBookId, planBook]);
   const scope = useMemo(
     () => (scopeBookId ? { bookId: scopeBookId, unitId: route.unitId, fromHome: !!route.today } : null),
     [scopeBookId, route.unitId, route.today]
@@ -400,7 +417,7 @@ export default function App() {
             </button>
             <div style={{ fontSize: FONT.sm, fontWeight: 500, color: C.textSoft, marginBottom: SPACE.sm }}>{t('nav.books')}</div>
             <BookList
-              tree={tree}
+              tree={booksInOrder}
               progressMap={progressMap}
               directions={directions}
               onSelectBook={(bookId) => navigate(paths.book(bookId))}
