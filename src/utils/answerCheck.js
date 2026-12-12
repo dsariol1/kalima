@@ -12,8 +12,19 @@ function normArabic(s) {
   return s.replace(ARABIC_MARKS, '').replace(/\s+/g, '');
 }
 
+// Some entries list several forms in one field, e.g. "لِـ / لَـ" or
+// "أَنا / ـي، ـنِي". Each form on its own is a correct answer, and so is the
+// whole field as stored.
+const VARIANT_SEP = /[/;,،]/;
+
+function variants(s) {
+  const whole = normArabic(s || '');
+  const parts = (s || '').split(VARIANT_SEP).map(normArabic).filter(Boolean);
+  return [whole, ...parts];
+}
+
 export function checkAnswer(input, card) {
   const ar = normArabic((input || '').trim());
   if (!ar) return false;
-  return ar === normArabic(card.bare) || ar === normArabic(card.ar);
+  return variants(card.bare).includes(ar) || variants(card.ar).includes(ar);
 }
