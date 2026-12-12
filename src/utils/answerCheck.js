@@ -12,6 +12,21 @@ function normArabic(s) {
   return s.replace(ARABIC_MARKS, '').replace(/\s+/g, '');
 }
 
+// A plain alif typed by the learner stands for any alif form (hamza, madda,
+// wasla): phone keyboards and many writers leave the hamza off. A hamza the
+// learner did type must be the right one, so إن still doesn't pass for أن.
+const ALIF_FORMS = new Set(['ا', 'أ', 'إ', 'آ', 'ٱ']);
+
+function sameWord(typed, target) {
+  if (typed.length !== target.length) return false;
+  for (let i = 0; i < typed.length; i++) {
+    const a = typed[i];
+    const b = target[i];
+    if (a !== b && !(a === 'ا' && ALIF_FORMS.has(b))) return false;
+  }
+  return true;
+}
+
 // Some entries list several forms in one field, e.g. "لِـ / لَـ" or
 // "أَنا / ـي، ـنِي". Each form on its own is a correct answer, and so is the
 // whole field as stored.
@@ -26,5 +41,5 @@ function variants(s) {
 export function checkAnswer(input, card) {
   const ar = normArabic((input || '').trim());
   if (!ar) return false;
-  return variants(card.bare).includes(ar) || variants(card.ar).includes(ar);
+  return [...variants(card.bare), ...variants(card.ar)].some((v) => sameWord(ar, v));
 }
