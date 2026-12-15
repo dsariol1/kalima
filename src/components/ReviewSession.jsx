@@ -31,6 +31,14 @@ export default function ReviewSession({ scope, scopeLabel, exitLabel, doneLabel,
     return scopeVocab.filter((v) => v.id !== current.id && v.root && v.root.join('') === key);
   }, [current, scopeVocab]);
 
+  // Steht im Buch ein anderes Wort, das in der gewählten Anzeige gleich
+  // aussieht? Dann braucht die Vorderseite Kontext (siehe RecognitionCard).
+  const ambiguous = useMemo(() => {
+    if (!current) return false;
+    const shown = (v) => (harakat ? v.ar : v.bare);
+    return scopeVocab.some((v) => v.id !== current.id && shown(v) === shown(current));
+  }, [current, scopeVocab, harakat]);
+
   // Anki-Konvention: Leertaste deckt auf, 1/2 bewerten. Nur bei der
   // Erkennen-Richtung — bei Produzieren tippt man in ein fokussiertes
   // Eingabefeld, das Leerzeichen/Ziffern selbst braucht (Enter prüft dort
@@ -79,7 +87,7 @@ export default function ReviewSession({ scope, scopeLabel, exitLabel, doneLabel,
             key={`${current.id}:${direction}`}
             card={current} direction={direction} harakat={harakat} revealed={revealed} onReveal={reveal} family={family}
             showKeyboard={showKeyboard} onToggleKeyboard={() => setShowKeyboard((s) => !s)}
-            onExploreRoot={onExploreRoot}
+            onExploreRoot={onExploreRoot} ambiguous={ambiguous}
           />
           {revealed && <GradeButtons card={currentCard} onGrade={grade} />}
         </>

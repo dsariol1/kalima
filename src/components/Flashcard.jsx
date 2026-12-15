@@ -3,7 +3,7 @@ import { Keyboard, Share2, Volume2, Square } from 'lucide-react';
 import { checkAnswer } from '../utils/answerCheck.js';
 import ArabicKeyboard from './ArabicKeyboard.jsx';
 import { useT, useLang } from '../i18n/i18n.jsx';
-import { meaning, exampleText, rootMeaningText } from '../i18n/content.js';
+import { meaning, exampleText, rootMeaningText, unitName } from '../i18n/content.js';
 import { C, card as cardStyle, primaryBtn, linkBtn, inputStyle, pill, FONT, SPACE } from '../theme.js';
 import { ROOT_KEYS } from '../data/rootKeys.js';
 import { highlightWord } from '../utils/verseHighlight.js';
@@ -131,6 +131,38 @@ function VerseAudio({ verseRef }) {
   );
 }
 
+// Beispielsatz mit hervorgehobenem Lernwort.
+function Sentence({ card }) {
+  return (
+    <div dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arMd, lineHeight: 2, marginBottom: SPACE.sm }}>
+      {highlightWord(card.example.ar, card.ar).map((w, i) => (
+        <span key={i}>
+          {i > 0 && ' '}
+          {w.hit ? <strong style={{ color: C.primary }}>{w.text}</strong> : w.text}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// Vorderseite bei gleich geschriebenen Wörtern (ما „was“ / „nicht“): Der Satz
+// zeigt, welches gemeint ist. Ohne Beispielsatz hilft der Kapitelname. Die
+// Übersetzung des Satzes fehlt bewusst, sie würde die Lösung verraten.
+function AmbiguousContext({ card }) {
+  const { t } = useT();
+  const lang = useLang();
+  const hint = card.hint ?? (card.example ? null : unitName(card, lang));
+  return (
+    <div style={{ marginTop: SPACE.md }}>
+      <div style={{ fontSize: FONT.sm, color: C.textSoft, lineHeight: 1.5, marginBottom: SPACE.sm }}>
+        {t(card.example ? 'flashcard.ambiguousSentence' : 'flashcard.ambiguous')}
+      </div>
+      {card.example && <Sentence card={card} />}
+      {hint && <div style={{ fontSize: FONT.base, color: C.gold, lineHeight: 1.5 }}>{hint}</div>}
+    </div>
+  );
+}
+
 function Example({ card }) {
   const { t } = useT();
   const lang = useLang();
@@ -138,14 +170,7 @@ function Example({ card }) {
   const translation = exampleText(card.example, lang);
   return (
     <div style={{ borderTop: `1px solid ${C.border}`, marginTop: SPACE.xl, paddingTop: SPACE.xl }}>
-      <div dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arMd, lineHeight: 2, marginBottom: SPACE.sm }}>
-        {highlightWord(card.example.ar, card.ar).map((w, i) => (
-          <span key={i}>
-            {i > 0 && ' '}
-            {w.hit ? <strong style={{ color: C.primary }}>{w.text}</strong> : w.text}
-          </span>
-        ))}
-      </div>
+      <Sentence card={card} />
       {translation && (
         <div style={{ fontSize: FONT.sm, color: C.textSoft, fontStyle: 'italic', lineHeight: 1.5 }}>„{translation}"</div>
       )}
@@ -261,14 +286,17 @@ function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboar
 }
 
 // The Arabic -> German prompt: see the word, recall the meaning, self-grade.
-function RecognitionCard({ card, harakat, revealed, onReveal, family, onExploreRoot }) {
+function RecognitionCard({ card, harakat, revealed, onReveal, family, onExploreRoot, ambiguous }) {
   const { t } = useT();
   const lang = useLang();
   return (
     <>
       <ArabicWord card={card} harakat={harakat} />
       {!revealed ? (
-        <button onClick={onReveal} style={{ ...primaryBtn, marginTop: SPACE.xl }}>{t('flashcard.showMeaning')}</button>
+        <>
+          {ambiguous && <AmbiguousContext card={card} />}
+          <button onClick={onReveal} style={{ ...primaryBtn, marginTop: SPACE.xl }}>{t('flashcard.showMeaning')}</button>
+        </>
       ) : (
         <div className="fade-in" style={{ marginTop: SPACE.md }}>
           <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, lineHeight: 1.3, marginBottom: SPACE.xl }}>{meaning(card, lang)}</div>
@@ -281,7 +309,7 @@ function RecognitionCard({ card, harakat, revealed, onReveal, family, onExploreR
 }
 
 // One vocabulary card, direction-aware. See the two card components above.
-export default function Flashcard({ card, direction, harakat, revealed, onReveal, family, showKeyboard, onToggleKeyboard, onExploreRoot }) {
+export default function Flashcard({ card, direction, harakat, revealed, onReveal, family, showKeyboard, onToggleKeyboard, onExploreRoot, ambiguous }) {
   const { t } = useT();
   const badgeColor = BADGE_COLOR[direction];
   const badgeLabel = direction === 'production' ? t('flashcard.badgeProduction') : t('flashcard.badgeRecognition');
@@ -311,6 +339,7 @@ export default function Flashcard({ card, direction, harakat, revealed, onReveal
         <Card
           card={card} harakat={harakat} revealed={revealed} onReveal={onReveal} family={family}
           showKeyboard={showKeyboard} onToggleKeyboard={onToggleKeyboard} onExploreRoot={onExploreRoot}
+          ambiguous={ambiguous}
         />
       </div>
     </div>
