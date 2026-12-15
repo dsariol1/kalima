@@ -181,6 +181,21 @@ export async function setSetting(key, value) {
   if (!isLocalOnlySetting(key)) enqueueSync('settings', key);
 }
 
+// --- Vers des Tages ---
+// Eine settings-Zeile je Vers („verse:39:53“ -> { at, rating, times }): So
+// führen Import und Sync die Verse zweier Geräte zusammen, statt die ganze
+// Liste zu überschreiben.
+const VERSE_PREFIX = 'verse:';
+
+export async function loadVerseLog() {
+  const rows = await db.settings.where('key').startsWith(VERSE_PREFIX).toArray();
+  return Object.fromEntries(rows.map((r) => [r.key.slice(VERSE_PREFIX.length), r.value]));
+}
+
+export function saveVerse(ref, entry) {
+  return setSetting(VERSE_PREFIX + ref, entry);
+}
+
 // --- backup (export / import) ---
 // JSON round-trips Date objects as ISO strings, so revive the date-typed
 // fields on the way back in — the FSRS scheduler needs real Date objects.

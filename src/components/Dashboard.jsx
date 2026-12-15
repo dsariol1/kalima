@@ -1,4 +1,4 @@
-import { ChevronRight, Flame, Layers, Play, Puzzle, Sprout } from 'lucide-react';
+import { ChevronRight, Flame, Headphones, Layers, Play, Puzzle, Sprout } from 'lucide-react';
 import { useT, useLang } from '../i18n/i18n.jsx';
 import { bookTitle } from '../i18n/content.js';
 import { planWeekStart } from '../data/books.js';
@@ -162,12 +162,18 @@ function TodayCard({ plan, doneToday, streak, onStart }) {
 // einmal beim Rundenaufbau).
 const QUIZ_MIN_POOL = 4;
 
-export default function Dashboard({ todayTotals, todayPlan, doneToday, streak, quizPoolSize, onStartToday, onOpenFlashcards, onOpenQuiz, onOpenExplorer }) {
+export default function Dashboard({ todayTotals, todayPlan, doneToday, streak, quizPoolSize, verseDone, onStartToday, onOpenVerse, onOpenFlashcards, onOpenQuiz, onOpenExplorer }) {
   const { t, tn } = useT();
   const hour = new Date().getHours();
   const greeting = hour < 11 ? t('dashboard.greeting.morning') : hour < 18 ? t('dashboard.greeting.day') : t('dashboard.greeting.evening');
 
   const tools = [
+    {
+      id: 'verse', name: t('dashboard.tools.verse.name'), desc: t('dashboard.tools.verse.desc'),
+      icon: Headphones, iconColor: C.primary, iconBg: C.primarySoft,
+      badge: verseDone ? t('dashboard.verseDone') : t('dashboard.verseOpen'), badgeColor: verseDone ? C.textSoft : C.primary,
+      onOpen: onOpenVerse,
+    },
     {
       id: 'flashcards', name: t('dashboard.tools.flashcards.name'), desc: t('dashboard.tools.flashcards.desc'),
       icon: Layers, iconColor: C.primary, iconBg: C.primarySoft,

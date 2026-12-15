@@ -81,6 +81,21 @@ export const backBtn = {
   ...linkBtn, color: C.textSoft, fontSize: FONT.sm, fontWeight: 400,
 };
 
+// Antwortknopf in Quiz und „Vers des Tages“.
+// status: 'idle' | 'picked' | 'correct' | 'wrong'
+const OPTION_COLORS = {
+  idle: { backgroundColor: C.bg, borderColor: C.border, color: C.text },
+  picked: { backgroundColor: C.goldSoft, borderColor: C.gold, color: C.text },
+  correct: { backgroundColor: C.primarySoft, borderColor: C.primary, color: C.primary },
+  wrong: { backgroundColor: C.dangerSoft, borderColor: C.danger, color: C.danger },
+};
+export const optionBtn = (status) => ({
+  padding: '10px 8px', borderRadius: 10, borderWidth: 1.5, borderStyle: 'solid',
+  ...OPTION_COLORS[status],
+  fontFamily: 'inherit', fontSize: FONT.base, textAlign: 'center', minHeight: 44,
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
+});
+
 export const inputStyle = {
   width: '100%', boxSizing: 'border-box', padding: '9px 11px',
   border: `1px solid ${C.borderStrong}`, borderRadius: 10, backgroundColor: C.bg,

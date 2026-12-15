@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react
 import { ArrowLeft, Settings as SettingsIcon } from 'lucide-react';
 import { buildBookTree, planWeek } from './data/books.js';
 import { cardId, countDueFresh, isUnlocked, activeDirections, freshWithinBudget } from './srs/cards.js';
-import { loadProgress, loadCustomVocab, addCustomVocab, addCustomVocabMany, exportAll, importAll, getSetting, setSetting, reviewsToday, currentStreak, newCardsToday, clearLocalData } from './db/db.js';
+import { loadProgress, loadCustomVocab, addCustomVocab, addCustomVocabMany, exportAll, importAll, getSetting, setSetting, loadVerseLog, saveVerse, reviewsToday, currentStreak, newCardsToday, clearLocalData } from './db/db.js';
 import { DEFAULT_RETENTION, setRetention as configureRetention } from './srs/scheduler.js';
 import { DEFAULT_NEW_PER_SESSION } from './hooks/useReview.js';
 import Dashboard from './components/Dashboard.jsx';
@@ -21,13 +21,16 @@ import { useHashRoute, paths } from './hooks/useHashRoute.js';
 import { flushBeforeLogout } from './db/sync.js';
 import { LangProvider, DEFAULT_LANG, makeT } from './i18n/i18n.jsx';
 import { bookTitle } from './i18n/content.js';
+import { verseDoneToday } from './utils/verseExercise.js';
 import { C, card, backBtn, FONT, SPACE } from './theme.js';
 
 // Erst beim Öffnen geladen: Explorer und Wurzeldaten brauchen nur wenige.
 const RootExplorer = lazy(() => import('./components/RootExplorer.jsx'));
+// Ebenso die Übung „Vers des Tages“ samt Versdaten.
+const VerseSession = lazy(() => import('./components/VerseSession.jsx'));
 
 // Screens: 'home' (Dashboard mit Lernwerkzeugen) -> 'books' (Karteikarten-Tool)
-// -> 'bookDetail' -> 'review' | 'add' | 'bulkAdd'; 'home' -> 'quiz' | 'settings'.
+// -> 'bookDetail' -> 'review' | 'add' | 'bulkAdd'; 'home' -> 'verse' | 'quiz' | 'settings'.
 // Which screen is shown comes from the URL (hooks/useHashRoute.js). Loads progress and custom vocab from IndexedDB once, then hands slices to
 // each screen.
 export default function App() {
@@ -59,6 +62,9 @@ export default function App() {
   // Vokabeln (ein Schalter für beides). Persistiert wie theme.
   const [lang, setLangState] = useState(DEFAULT_LANG);
   const [lastBookId, setLastBookId] = useState(null);
+  // „Vers des Tages“: bearbeitete Verse und der für heute gewählte Vers.
+  const [verseLog, setVerseLog] = useState({});
+  const [versePick, setVersePick] = useState(null); // { day, ref }
   // Mit Backend Pflicht-Login: bis ein gültiger Auth-Token da ist, rendert nur
   // der Login-Screen. Ohne Backend (keine VITE_POCKETBASE_URL) gibt es keinen
   // Login, die App läuft rein lokal. pb.authStore ist über Dexie persistiert (auth/pocketbase.js).
@@ -67,7 +73,7 @@ export default function App() {
   // Kompletter Zustand aus Dexie. Wird beim Mount geladen und nach einem Sync,
   // der Remote-Änderungen gezogen hat, erneut ausgeführt (onSynced).
   const loadAll = useCallback(async () => {
-    const [p, c, r, n, t, h, l, ro, lb] = await Promise.all([
+    const [p, c, r, n, t, h, l, ro, lb, vl, vp] = await Promise.all([
       loadProgress(),
       loadCustomVocab(),
       getSetting('retention', DEFAULT_RETENTION),
@@ -77,7 +83,11 @@ export default function App() {
       getSetting('lang', DEFAULT_LANG),
       getSetting('recognitionOnly', false),
       getSetting('lastBookId', null),
+      loadVerseLog(),
+      getSetting('versePick', null),
     ]);
+    setVerseLog(vl);
+    setVersePick(vp);
     setLastBookId(lb);
     setRecognitionOnly(ro);
     setProgressMap(p);
@@ -294,9 +304,13 @@ export default function App() {
   const handleImport = useCallback(async (file) => {
     const payload = JSON.parse(await file.text());
     const counts = await importAll(payload);
-    const [p, c] = await Promise.all([loadProgress(), loadCustomVocab()]);
+    const [p, c, vl, vp] = await Promise.all([
+      loadProgress(), loadCustomVocab(), loadVerseLog(), getSetting('versePick', null),
+    ]);
     setProgressMap(p);
     setCustomVocab(c);
+    setVerseLog(vl);
+    setVersePick(vp);
     return counts;
   }, []);
 
@@ -314,6 +328,16 @@ export default function App() {
   const handleRecognitionOnlyChange = useCallback((v) => {
     setRecognitionOnly(v);
     setSetting('recognitionOnly', v);
+  }, []);
+
+  const handleVersePick = useCallback((pick) => {
+    setVersePick(pick);
+    setSetting('versePick', pick);
+  }, []);
+
+  const handleVerseDone = useCallback((ref, entry) => {
+    setVerseLog((log) => ({ ...log, [ref]: entry }));
+    saveVerse(ref, entry);
   }, []);
 
   const handleThemeChange = useCallback((t) => {
@@ -403,6 +427,8 @@ export default function App() {
             streak={streak}
             quizPoolSize={quizPoolSize}
             todayPlan={todayPlan}
+            verseDone={verseDoneToday(verseLog)}
+            onOpenVerse={() => navigate(paths.verse())}
             onStartToday={() => navigate(paths.today())}
             onOpenFlashcards={() => navigate(paths.books())}
             onOpenQuiz={() => navigate(paths.quiz())}
@@ -433,6 +459,19 @@ export default function App() {
             onExit={() => goBack(paths.home())}
             onGoFlashcards={() => navigate(paths.books())}
           />
+        )}
+
+        {view === 'verse' && (
+          <Suspense fallback={null}>
+            <VerseSession
+              progressMap={progressMap}
+              log={verseLog}
+              pick={versePick}
+              onPick={handleVersePick}
+              onDone={handleVerseDone}
+              onExit={() => goBack(paths.home())}
+            />
+          </Suspense>
         )}
 
         {view === 'settings' && (
@@ -495,6 +534,9 @@ export default function App() {
             onProgressChange={handleProgressChange}
             onExit={() => goBack(scope.fromHome ? paths.home() : paths.book(scope.bookId))}
             onExploreRoot={openRootExplorer}
+            nextStep={scope.fromHome && !verseDoneToday(verseLog)
+              ? { label: t('verse.afterRound'), onClick: () => navigate(paths.verse(), { replace: true }) }
+              : undefined}
           />
         )}
 

@@ -3,7 +3,8 @@ import { ArrowLeft, Puzzle, Sparkles } from 'lucide-react';
 import { cardId, isUnlocked } from '../srs/cards.js';
 import { useT, useLang } from '../i18n/i18n.jsx';
 import { meaning } from '../i18n/content.js';
-import { C, card, backBtn, primaryBtn, FONT, SPACE } from '../theme.js';
+import { shuffle } from '../utils/shuffle.js';
+import { C, card, backBtn, primaryBtn, optionBtn, FONT, SPACE } from '../theme.js';
 import ProgressBar from './ProgressBar.jsx';
 
 // Multiple-Choice-Quiz über bereits gelernte Wörter (Recognition-Karte
@@ -13,15 +14,6 @@ import ProgressBar from './ProgressBar.jsx';
 
 const ROUND_LENGTH = 10;
 const MIN_POOL = 4;
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 // Eine Runde vorab: N Targets ohne Wiederholung, Richtung je Frage zufällig —
 // im Modus "Nur Erkennen" immer Arabisch → Bedeutung.
@@ -179,22 +171,13 @@ export default function QuizSession({ allItems, progressMap, recognitionOnly, on
           {options.map((opt) => {
             const isCorrect = opt.id === target.id;
             const isPicked = selected && opt.id === selected.id;
-            let bg = C.bg, border = C.border, color = C.text;
-            if (selected) {
-              if (isCorrect) { bg = C.primarySoft; border = C.primary; color = C.primary; }
-              else if (isPicked) { bg = C.dangerSoft; border = C.danger; color = C.danger; }
-            }
+            const status = !selected ? 'idle' : isCorrect ? 'correct' : isPicked ? 'wrong' : 'idle';
             return (
               <button
                 key={opt.id}
                 onClick={() => answer(opt)}
                 disabled={!!selected}
-                style={{
-                  padding: '10px 8px', borderRadius: 10, border: `1.5px solid ${border}`,
-                  backgroundColor: bg, color, fontFamily: 'inherit', fontSize: FONT.base,
-                  cursor: selected ? 'default' : 'pointer', textAlign: 'center',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44,
-                }}
+                style={{ ...optionBtn(status), cursor: selected ? 'default' : 'pointer' }}
               >
                 {isAr2De ? meaning(opt, lang) : (
                   <span dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arSm, lineHeight: 1.3 }}>{opt.ar}</span>
