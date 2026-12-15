@@ -124,6 +124,8 @@ export const en = {
     rootLabel: 'Root',
     exploreFamily: 'Explore root family',
     showMeaning: 'Show meaning',
+    ambiguous: 'Several meanings. Here from the chapter:',
+    ambiguousSentence: 'Several meanings. Which one fits here?',
     checkAnswer: 'Check answer',
     dontKnow: "I don't know",
     showKeyboard: 'Show keyboard',

@@ -125,6 +125,8 @@ export const de = {
     rootLabel: 'Wurzel',
     exploreFamily: 'Wurzelfamilie erkunden',
     showMeaning: 'Bedeutung zeigen',
+    ambiguous: 'Mehrere Bedeutungen. Hier aus dem Kapitel:',
+    ambiguousSentence: 'Mehrere Bedeutungen. Welche passt hier?',
     checkAnswer: 'Antwort prüfen',
     dontKnow: 'Ich weiß es nicht',
     showKeyboard: 'Tastatur einblenden',

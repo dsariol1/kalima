@@ -33,7 +33,8 @@ function buildRound(pool, lang, recognitionOnly) {
   return targets.map((target) => {
     const direction = recognitionOnly || Math.random() < 0.5 ? 'ar2de' : 'de2ar';
     const answerText = (w) => (direction === 'ar2de' ? meaning(w, lang) : w.bare);
-    const rest = pool.filter((w) => w.id !== target.id);
+    // Gleich geschriebene Wörter (ما „was“ / „nicht“) wären beide richtig.
+    const rest = pool.filter((w) => w.id !== target.id && w.bare !== target.bare);
     const buckets = [
       shuffle(rest.filter((w) => w.bookId === target.bookId && w.pos === target.pos)),
       shuffle(rest.filter((w) => w.bookId === target.bookId)),

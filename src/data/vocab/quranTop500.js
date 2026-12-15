@@ -46,7 +46,7 @@ const ROWS = [
   [1, "ذٰلِكَ", "ḏālika", "jener, jenes", 1058, "107:2", "فَذَٰلِكَ ٱلَّذِى يَدُعُّ ٱلْيَتِيمَ"],
   [1, "هٰذا", "hāḏā", "dieser, dieses; das (hier)", 1058, "106:3", "فَلْيَعْبُدُوا۟ رَبَّ هَٰذَا ٱلْبَيْتِ", "qt500-hadha"],
   [1, "رَبّ", "rabb", "Herr", 975, "1:2", "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ"],
-  [1, "ما", "mā", "nicht (Verneinung)", 973, "111:2", "مَآ أَغْنَىٰ عَنْهُ مَالُهُۥ وَمَا"],
+  [1, "ما", "mā", "nicht (Verneinung)", 973, "93:3", "مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ"],
   [1, "مَن", "man", "wer; derjenige, der", 871, "101:6", "فَأَمَّا مَن ثَقُلَتْ مَوَٰزِينُهُۥ"],
   [1, "إِلَى", "ilā", "zu, nach, bis", 742, "96:8", "إِنَّ إِلَىٰ رَبِّكَ ٱلرُّجْعَىٰٓ"],
   [1, "إِن", "in", "wenn, falls; (auch) nicht", 703, "96:11", "أَرَءَيْتَ إِن كَانَ عَلَى ٱلْهُدَىٰٓ"],
@@ -528,21 +528,32 @@ const ROWS = [
   [8, "أَعَدَّ", "aʿadda", "bereiten", 20, "2:24", "ٱلَّتِى وَقُودُهَا ٱلنَّاسُ وَٱلْحِجَارَةُ أُعِدَّتْ لِلْكَٰفِرِينَ"],
 ];
 
+// Hinweis auf der Vorderseite für Wörter, die sich auch mit Harakat gleich
+// schreiben: beschreibt die Stelle im Beispielvers, ohne die Lösung zu nennen.
+const HINTS = {
+  'qt500-016': 'Hier: mitten im Satz, nach einem Nomen',
+  'qt500-025': 'Hier: am Satzanfang, direkt vor einem Verb',
+};
+
 let position = 0;
 
-export const quranTop500 = ROWS.map(([week, ar, translit, de, freq, ref, verse, id]) => ({
-  id: id ?? `qt500-${String(++position).padStart(3, '0')}`,
-  bookId: 'quran-top500',
-  unit: `woche-${week}`,
-  unitDe: `Woche ${week}`,
-  unitEn: `Week ${week}`,
-  pos: 'word',
-  ar,
-  bare: stripHarakat(ar),
-  translit,
-  de,
-  root: null,
-  rootMeaning: null,
-  freq,
-  example: { ar: verse, ref },
-}));
+export const quranTop500 = ROWS.map(([week, ar, translit, de, freq, ref, verse, ownId]) => {
+  const id = ownId ?? `qt500-${String(++position).padStart(3, '0')}`;
+  return {
+    id,
+    bookId: 'quran-top500',
+    unit: `woche-${week}`,
+    unitDe: `Woche ${week}`,
+    unitEn: `Week ${week}`,
+    pos: 'word',
+    ar,
+    bare: stripHarakat(ar),
+    translit,
+    de,
+    root: null,
+    rootMeaning: null,
+    freq,
+    example: { ar: verse, ref },
+    hint: HINTS[id],
+  };
+});
