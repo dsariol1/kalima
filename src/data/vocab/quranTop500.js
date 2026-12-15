@@ -534,13 +534,6 @@ const ROWS = [
   [8, "أَعَدَّ", "aʿadda", "bereitet", 20, "2:24", "ٱلَّتِى وَقُودُهَا ٱلنَّاسُ وَٱلْحِجَارَةُ أُعِدَّتْ لِلْكَٰفِرِينَ", 4],
 ];
 
-// Hinweis auf der Vorderseite für Wörter, die sich auch mit Harakat gleich
-// schreiben: beschreibt die Stelle im Beispielvers, ohne die Lösung zu nennen.
-const HINTS = {
-  'qt500-016': 'Hier: mitten im Satz, nach einem Nomen',
-  'qt500-025': 'Hier: am Satzanfang, direkt vor einem Verb',
-};
-
 let position = 0;
 
 export const quranTop500 = ROWS.map(([week, ar, translit, passage, freq, ref, verse, at, ownId]) => {
@@ -561,6 +554,5 @@ export const quranTop500 = ROWS.map(([week, ar, translit, passage, freq, ref, ve
     rootMeaning: null,
     freq,
     example: { ar: verse, ref, at, translation: quranTranslation[ref] },
-    hint: HINTS[id],
   };
 });

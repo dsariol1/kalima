@@ -161,7 +161,7 @@ export const de = {
     done: 'Vers geschafft',
     count: { one: '{count} Vers bisher', other: '{count} Verse bisher' },
     another: 'Noch ein Vers',
-    source: 'Verstext: tanzil.net. Übersetzung: „Der edle Qur’ān“, Frank Bubenheim und Dr. Nadeem Elyas, King-Fahd-Komplex, Medina. Quelle: QuranEnc.com, Version {version}. Zuordnung der Wörter und Hinweise: Kalima+.',
+    source: 'Verstext: tanzil.net. Übersetzung: „Der edle Qur’ān“, Frank Bubenheim und Dr. Nadeem Elyas, King-Fahd-Komplex, Medina. Quelle: QuranEnc.com, Version {version}. Zuordnung der Wörter: Kalima+.',
   },
 
   quiz: {

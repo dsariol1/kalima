@@ -85,7 +85,7 @@ function Meaning({ card, style }) {
 function AmbiguousContext({ card }) {
   const { t } = useT();
   const lang = useLang();
-  const hint = card.hint ?? (card.example ? null : unitName(card, lang));
+  const hint = card.example ? null : unitName(card, lang);
   return (
     <div style={{ marginTop: SPACE.md }}>
       <div style={{ fontSize: FONT.sm, color: C.textSoft, lineHeight: 1.5, marginBottom: SPACE.sm }}>

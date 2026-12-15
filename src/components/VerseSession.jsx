@@ -13,22 +13,13 @@ import VerseAudio from './VerseAudio.jsx';
 
 // „Vers des Tages“: ein Vers in vier Schritten. Hören ohne Text, der
 // Sinn des ganzen Verses, einzelne Wörter in der Übersetzung finden, dann
-// Auflösung mit Hinweis und nochmaligem Hören. Der Sinn kommt vor den Wörtern,
+// Auflösung mit nochmaligem Hören. Der Sinn kommt vor den Wörtern,
 // weil dort die Übersetzung schon zu sehen ist. Ohne Scheduler; gespeichert wird nur, wann
 // ein Vers dran war und wie viel davon verstanden wurde.
 
 const STEPS = ['listen', 'sense', 'words', 'context'];
 const AR = { fontFamily: 'Amiri, serif' };
 const verseByRef = (ref) => quranVerses.find((v) => v.ref === ref);
-
-// Deutscher Satz mit arabischen Einschüben: Arabisch in Amiri und von rechts
-// nach links, sonst stünde „مَا … إِلَّا“ verkehrt herum.
-const ARABIC_RUN = /([؀-ۿ](?:[؀-ۿ\s…]*[؀-ۿ])?)/;
-function MixedText({ text }) {
-  return text.split(ARABIC_RUN).map((part, i) => (i % 2
-    ? <span key={i} dir="rtl" lang="ar" style={{ ...AR, fontSize: FONT.arSm, color: C.primary }}>{part}</span>
-    : part));
-}
 
 // Der Vers Wort für Wort.
 // asked: Index des gefragten Worts, farbig und nicht antippbar.
@@ -205,7 +196,7 @@ function SenseStep({ verse, senses, progressMap, onNext }) {
   );
 }
 
-// Auflösung: Vers mit gelernten Wörtern in Farbe, Übersetzung, Hinweis.
+// Auflösung: Vers mit gelernten Wörtern in Farbe und Übersetzung.
 function Resolution({ verse, progressMap }) {
   const { t } = useT();
   const [open, setOpen] = useState(null);
@@ -214,9 +205,6 @@ function Resolution({ verse, progressMap }) {
     <>
       <VerseText verse={verse} isMarked={(w) => isKnown(w, progressMap)} open={open} onOpen={setOpen} />
       <Translation text={verse.de} passage={open === null ? null : verse.words[open].passage} size={FONT.lg} />
-      <p style={{ fontSize: FONT.base, lineHeight: 1.8, margin: `0 0 ${SPACE.lg}px`, padding: `${SPACE.md}px 14px`, borderRadius: 10, backgroundColor: C.surfaceMuted }}>
-        <MixedText text={verse.note} />
-      </p>
       <p style={{ fontSize: FONT.xs, lineHeight: 1.6, color: C.textSoft, textAlign: 'center', margin: `0 0 ${SPACE.lg}px` }}>
         {anyKnown && <>{t('verse.knownLegend')}<br /></>}
         {t('flashcard.verseRef', { ref: verse.ref })} · {t('flashcard.reciter', { name: RECITER })}<br />
