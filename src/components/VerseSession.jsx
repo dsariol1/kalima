@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Headphones, Sparkles } from 'lucide-react';
-import { quranVerses } from '../data/quranVerses.js';
+import { TRANSLATION_VERSION, quranVerses } from '../data/quranVerses.js';
 import { RATING, buildExercise, dayKey, isKnown, pickVerse, plainWord } from '../utils/verseExercise.js';
 import { RECITER } from '../utils/verseAudio.js';
 import { useT } from '../i18n/i18n.jsx';
@@ -219,7 +219,7 @@ function Resolution({ verse, progressMap }) {
       <p style={{ fontSize: FONT.xs, lineHeight: 1.6, color: C.textSoft, textAlign: 'center', margin: `0 0 ${SPACE.lg}px` }}>
         {anyKnown && <>{t('verse.knownLegend')}<br /></>}
         {t('flashcard.verseRef', { ref: verse.ref })} · {t('flashcard.reciter', { name: RECITER })}<br />
-        {t('verse.source')}
+        {t('verse.source', { version: TRANSLATION_VERSION })}
       </p>
     </>
   );

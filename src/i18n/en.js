@@ -157,7 +157,7 @@ export const en = {
     done: 'Verse done',
     count: { one: '{count} verse so far', other: '{count} verses so far' },
     another: 'Another verse',
-    source: 'Verse text: tanzil.net. Meanings paraphrased in German.',
+    source: 'Verse text: tanzil.net. German translation: “Der edle Qur’ān”, Frank Bubenheim and Dr. Nadeem Elyas, King Fahd Complex, Medina. Source: QuranEnc.com, version {version}. Word meanings and notes: Kalima+.',
   },
 
   quiz: {

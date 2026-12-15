@@ -67,13 +67,13 @@ const isConnector = (w) => CONNECTORS.has(w.main);
 const isContent = (w) => !isConnector(w) && !FILLERS.has(w.main);
 
 // Bedeutungen, die sich zu nahe sind, um sie gegeneinander abzufragen
-// („vergibt“ / „verzeiht“, „tut“ / „gut macht“).
+// („vergibt“ / „verzeiht“, „tut“ / „begeht“).
 const NEAR = [
-  /vergib|vergeb|verzeih/i, /erbarm|barmherz/i, /fürcht|hütet/i, /\b(tut|tun|getan|macht|tat)\b/i, /\bwege?\b/i,
-  /gut|gerad/i, /böse|schlecht|unrecht|ungerecht/i, /\bherrn?\b|schutzherr/i, /weiß|wiss|wusst|kennt|allseh|kundig/i,
-  /begreif|bedenk|nachdenk|ermahn/i, /sag|wort|verkünd/i, /lohn|vergolten/i, /aber|sondern/i, /täusch/i, /zeichen|verse/i,
-  /erschaff|entstehen|schöpf/i, /dankbar|dankt/i, /gesandt/i, /mensch/i, /damit/i, /verloren/i, /diene/i, /leben/i, /herz/i,
-  /nicht|kein/i, /wenn/i, /dass/i, /dann/i, /gewiss|wahrlich|fürwahr|bereits/i, /\bvon\b/i, /(^|\s)(in|auf|über|vor|zu)(\s|$)/i,
+  /vergib|vergeb|verzeih/i, /erbarm|barmherz/i, /fürcht|hütet/i, /\b(tut|tun|getan|macht|tat|begeh\w*|tuenden)\b/i, /\bwege?\b/i,
+  /gut|gerad|rechtschaff|recht verhalt|richtig|beste|treffend/i, /böse|misse|unrecht/i, /\bherrn?\b|schutzherr/i, /weiß|wiss|wusst|kennt|sieht|schau|kundig/i,
+  /begreif|bedenk|nachsinn/i, /sag|wort|verkünd|tue kund/i, /lohn|vergolten/i, /aber|sondern/i, /täusch/i, /zeichen|verse/i,
+  /erschaff|entstehen|schöpf/i, /dankbar/i, /gesandt/i, /mensch/i, /damit|auf dass/i, /hierauf|dann/i, /groß/i, /müh/i, /offen/i, /froh/i, /verloren/i, /diene/i, /leben/i, /herz/i,
+  /nicht|kein/i, /wenn/i, /dass/i, /gewiss|wahrlich|sicherlich|bereits/i, /\bvon\b/i, /(^|\s)(in|auf|über|vor|zu)(\s|,|$)/i,
   /dies|jene|das ist/i,
 ];
 const tooClose = (a, b) => a === b || NEAR.some((re) => re.test(a) && re.test(b));
