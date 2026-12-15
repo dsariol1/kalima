@@ -13,7 +13,7 @@ const FIELD_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 // A running review session for one scope. Owns nothing about scheduling —
 // that all lives in useReview / the scheduler wrapper.
-export default function ReviewSession({ scope, scopeLabel, exitLabel, doneLabel, progressMap, customVocab, harakat, newPerSession, newToday, directions, onProgressChange, onExit, onExploreRoot }) {
+export default function ReviewSession({ scope, scopeLabel, exitLabel, doneLabel, progressMap, customVocab, harakat, newPerSession, newToday, directions, onProgressChange, onExit, onExploreRoot, nextStep }) {
   const { t } = useT();
   const lang = useLang();
   const { current, direction, currentCard, revealed, reveal, grade, stats, remaining, total, done, limitReached, nextDue } = useReview({
@@ -33,11 +33,18 @@ export default function ReviewSession({ scope, scopeLabel, exitLabel, doneLabel,
 
   // Steht im Buch ein anderes Wort, das in der gewählten Anzeige gleich
   // aussieht? Dann braucht die Vorderseite Kontext (siehe RecognitionCard).
+  // Beim Produzieren zählt stattdessen die deutsche Seite: „nicht“ steht in der
+  // Übersetzung für لا, لَم, لَن und ما.
   const ambiguous = useMemo(() => {
     if (!current) return false;
+    if (direction === 'production') {
+      if (!current.passage) return false;
+      const label = current.de.toLowerCase();
+      return scopeVocab.some((v) => v.id !== current.id && v.passage && v.de.toLowerCase() === label);
+    }
     const shown = (v) => (harakat ? v.ar : v.bare);
     return scopeVocab.some((v) => v.id !== current.id && shown(v) === shown(current));
-  }, [current, scopeVocab, harakat]);
+  }, [current, direction, scopeVocab, harakat]);
 
   // Anki-Konvention: Leertaste deckt auf, 1/2 bewerten. Nur bei der
   // Erkennen-Richtung — bei Produzieren tippt man in ein fokussiertes
@@ -116,7 +123,12 @@ export default function ReviewSession({ scope, scopeLabel, exitLabel, doneLabel,
               {t('review.nextDue', { when: formatWhen(nextDue, lang, t) })}
             </div>
           )}
-          <button onClick={onExit} style={{ ...primaryBtn, marginTop: 16 }}>
+          {nextStep && (
+            <button onClick={nextStep.onClick} style={{ ...primaryBtn, marginTop: 16, minHeight: 44 }}>
+              {nextStep.label}
+            </button>
+          )}
+          <button onClick={onExit} style={nextStep ? { ...backBtn, display: 'flex', margin: `${SPACE.sm}px auto 0` } : { ...primaryBtn, marginTop: 16 }}>
             {doneLabel || t('review.backToBook')}
           </button>
         </div>

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 //   /books/:bookId/units/:unitId/review round over one chapter
 //   /books/:bookId/add | /import        add one word | paste a list
 //   /today                              today's round of the plan book
+//   /verse                              verse of the day
 //   /quiz, /settings
 //
 // history.state carries { depth } (entries inside the app before this one,
@@ -24,6 +25,7 @@ export function parseRoute(hash) {
   const [a, bookId, c, unitId, e] = parts;
   if (parts.length === 0) return { view: 'home' };
   if (a === 'today' && parts.length === 1) return { view: 'review', today: true };
+  if (a === 'verse' && parts.length === 1) return { view: 'verse' };
   if (a === 'quiz' && parts.length === 1) return { view: 'quiz' };
   if (a === 'settings' && parts.length === 1) return { view: 'settings' };
   if (a === 'books') {
@@ -47,6 +49,7 @@ export const paths = {
   add: (bookId) => `/books/${encodeURIComponent(bookId)}/add`,
   bulkAdd: (bookId) => `/books/${encodeURIComponent(bookId)}/import`,
   today: () => '/today',
+  verse: () => '/verse',
   quiz: () => '/quiz',
   settings: () => '/settings',
 };

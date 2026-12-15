@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import { Keyboard, Share2, Volume2, Square } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Keyboard, Share2 } from 'lucide-react';
 import { checkAnswer } from '../utils/answerCheck.js';
 import ArabicKeyboard from './ArabicKeyboard.jsx';
 import { useT, useLang } from '../i18n/i18n.jsx';
 import { meaning, exampleText, rootMeaningText, unitName } from '../i18n/content.js';
 import { C, card as cardStyle, primaryBtn, linkBtn, inputStyle, pill, FONT, SPACE } from '../theme.js';
 import { ROOT_KEYS } from '../data/rootKeys.js';
-import { highlightWord } from '../utils/verseHighlight.js';
-import { RECITER, verseAudioUrl, cachedVerseAudio, storeVerseAudio } from '../utils/verseAudio.js';
+import { RECITER } from '../utils/verseAudio.js';
+import ExampleSentence from './ExampleSentence.jsx';
+import Translation, { TranslationSource } from './Translation.jsx';
+import VerseAudio from './VerseAudio.jsx';
 
 // Der Wurzel-Explorer-Prototyp kennt bisher nur die Wurzeln aus
 // rootFamilies.js (Liste in rootKeys.js). Der Einstiegslink erscheint deshalb nur für Karten mit
@@ -69,80 +71,12 @@ function RootFamily({ card, family, onExploreRoot }) {
   );
 }
 
-// "Vers anhören" unter Quran-Beispielen. Spielt aus dem Cache, wenn der Vers
-// schon einmal geladen wurde (offline), sonst direkt von der Quelle und legt
-// ihn nebenbei in den Cache. Details in utils/verseAudio.js.
-function VerseAudio({ verseRef }) {
-  const { t } = useT();
-  const audioRef = useRef(null);
-  const [cachedSrc, setCachedSrc] = useState(null);
-  const [state, setState] = useState('idle'); // idle | loading | playing | error
-
-  // Quelle vorbereiten, solange die Karte offen ist: iOS erlaubt play() nur
-  // synchron im Klick. Beim Schliessen Ton aus und Blob-URL freigeben.
-  useEffect(() => {
-    let alive = true;
-    let blobUrl = null;
-    cachedVerseAudio(verseRef).then((u) => {
-      if (alive) { blobUrl = u; setCachedSrc(u); } else if (u) URL.revokeObjectURL(u);
-    });
-    return () => {
-      alive = false;
-      audioRef.current?.pause();
-      if (blobUrl) URL.revokeObjectURL(blobUrl);
-    };
-  }, [verseRef]);
-
-  const toggle = () => {
-    let a = audioRef.current;
-    if (a && state === 'playing') { a.pause(); return; }
-    if (!a) {
-      a = new Audio(cachedSrc ?? verseAudioUrl(verseRef));
-      a.onplaying = () => setState('playing');
-      a.onpause = () => setState('idle');
-      a.onended = () => setState('idle');
-      a.onerror = () => setState('error');
-      audioRef.current = a;
-      if (!cachedSrc) storeVerseAudio(verseRef);
-    }
-    setState('loading');
-    a.currentTime = 0;
-    a.play().catch(() => setState('error'));
-  };
-
-  const label = {
-    idle: t('flashcard.playVerse'),
-    loading: t('flashcard.verseLoading'),
-    playing: t('flashcard.stopVerse'),
-    error: t('flashcard.verseUnavailable'),
-  }[state];
-  return (
-    <button
-      type="button"
-      onClick={toggle}
-      disabled={state === 'error'}
-      style={{
-        ...linkBtn, margin: `${SPACE.md}px auto 0`, justifyContent: 'center',
-        border: `1px solid ${C.border}`, borderRadius: 999, padding: '0 16px',
-      }}
-    >
-      {state === 'playing' ? <Square size={14} /> : <Volume2 size={14} />} {label}
-    </button>
-  );
-}
-
-// Beispielsatz mit hervorgehobenem Lernwort.
-function Sentence({ card }) {
-  return (
-    <div dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arMd, lineHeight: 2, marginBottom: SPACE.sm }}>
-      {highlightWord(card.example.ar, card.ar).map((w, i) => (
-        <span key={i}>
-          {i > 0 && ' '}
-          {w.hit ? <strong style={{ color: C.primary }}>{w.text}</strong> : w.text}
-        </span>
-      ))}
-    </div>
-  );
+// Bedeutung der Karte. Quran-Wörter haben keine eigene: Dort steht die ganze
+// Übersetzung des Beispielverses mit der Stelle, die dem Wort entspricht.
+function Meaning({ card, style }) {
+  const lang = useLang();
+  if (card.passage) return <Translation text={card.example.translation} passage={card.passage} size={FONT.lg} style={style} />;
+  return <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, lineHeight: 1.3, ...style }}>{meaning(card, lang)}</div>;
 }
 
 // Vorderseite bei gleich geschriebenen Wörtern (ما „was“ / „nicht“): Der Satz
@@ -151,13 +85,13 @@ function Sentence({ card }) {
 function AmbiguousContext({ card }) {
   const { t } = useT();
   const lang = useLang();
-  const hint = card.hint ?? (card.example ? null : unitName(card, lang));
+  const hint = card.example ? null : unitName(card, lang);
   return (
     <div style={{ marginTop: SPACE.md }}>
       <div style={{ fontSize: FONT.sm, color: C.textSoft, lineHeight: 1.5, marginBottom: SPACE.sm }}>
         {t(card.example ? 'flashcard.ambiguousSentence' : 'flashcard.ambiguous')}
       </div>
-      {card.example && <Sentence card={card} />}
+      {card.example && <ExampleSentence card={card} />}
       {hint && <div style={{ fontSize: FONT.base, color: C.gold, lineHeight: 1.5 }}>{hint}</div>}
     </div>
   );
@@ -170,16 +104,17 @@ function Example({ card }) {
   const translation = exampleText(card.example, lang);
   return (
     <div style={{ borderTop: `1px solid ${C.border}`, marginTop: SPACE.xl, paddingTop: SPACE.xl }}>
-      <Sentence card={card} />
+      <ExampleSentence card={card} />
       {translation && (
         <div style={{ fontSize: FONT.sm, color: C.textSoft, fontStyle: 'italic', lineHeight: 1.5 }}>„{translation}"</div>
       )}
-      {/* Quran-Beispiele tragen statt einer Übersetzung die Stelle (Sure:Vers). */}
+      {/* Quran-Beispiele tragen die Stelle (Sure:Vers); ihre Übersetzung steht schon oben (Meaning). */}
       {card.example.ref && (
         <div style={{ fontSize: FONT.xs, color: C.textSoft, lineHeight: 1.5 }}>
           {t('flashcard.verseRef', { ref: card.example.ref })} · {t('flashcard.reciter', { name: RECITER })}
         </div>
       )}
+      {card.passage && <TranslationSource />}
       {card.example.ref && <VerseAudio verseRef={card.example.ref} />}
     </div>
   );
@@ -189,9 +124,8 @@ function Example({ card }) {
 // then self-grade. `onReveal` flips the parent into its grade-buttons state;
 // the typed verdict is a hint, the grade stays the learner's call (FSRS is
 // self-graded throughout the app).
-function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboard, onToggleKeyboard, onExploreRoot }) {
+function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboard, onToggleKeyboard, onExploreRoot, ambiguous }) {
   const { t } = useT();
-  const lang = useLang();
   const [input, setInput] = useState('');
   const [correct, setCorrect] = useState(false);
   const inputRef = useRef(null);
@@ -236,7 +170,13 @@ function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboar
     // keyboard toggle, (keyboard), then the check button underneath.
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-        <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, marginBottom: SPACE.xs }}>{meaning(card, lang)}</div>
+        <Meaning card={card} style={{ marginBottom: SPACE.xs }} />
+        {ambiguous && (
+          <div>
+            <div style={{ fontSize: FONT.sm, color: C.textSoft, lineHeight: 1.5 }}>{t('flashcard.ambiguousPassage')}</div>
+            <ExampleSentence card={card} gap />
+          </div>
+        )}
         <input
           ref={inputRef}
           autoFocus
@@ -269,7 +209,7 @@ function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboar
   const verdict = input.trim() ? (correct ? 'correct' : 'wrong') : null;
   return (
     <div className="fade-in">
-      <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, marginBottom: SPACE.md }}>{meaning(card, lang)}</div>
+      <Meaning card={card} style={{ marginBottom: SPACE.md }} />
       {verdict && (
         <div style={{ fontSize: FONT.base, fontWeight: 600, color: VERDICT_COLOR[verdict], marginBottom: SPACE.md }}>
           {t(`flashcard.${verdict}`)}
@@ -288,7 +228,6 @@ function ProductionCard({ card, harakat, revealed, onReveal, family, showKeyboar
 // The Arabic -> German prompt: see the word, recall the meaning, self-grade.
 function RecognitionCard({ card, harakat, revealed, onReveal, family, onExploreRoot, ambiguous }) {
   const { t } = useT();
-  const lang = useLang();
   return (
     <>
       <ArabicWord card={card} harakat={harakat} />
@@ -299,7 +238,7 @@ function RecognitionCard({ card, harakat, revealed, onReveal, family, onExploreR
         </>
       ) : (
         <div className="fade-in" style={{ marginTop: SPACE.md }}>
-          <div style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.xl, lineHeight: 1.3, marginBottom: SPACE.xl }}>{meaning(card, lang)}</div>
+          <Meaning card={card} style={{ marginBottom: SPACE.xl }} />
           <RootFamily card={card} family={family} onExploreRoot={onExploreRoot} />
           <Example card={card} />
         </div>
