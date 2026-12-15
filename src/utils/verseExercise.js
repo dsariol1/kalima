@@ -57,26 +57,16 @@ const CONNECTORS = idSet(
   '035', '037', '038', '043', '046', '048', '058',
 );
 // Pronomen, Vor- und Nachsilben, „Allah“: stehen in fast jedem Vers und
-// werden nicht abgefragt. Beim Antippen zeigen sie ihre Bedeutung trotzdem.
+// werden nicht abgefragt. Beim Antippen zeigen sie ihre Stelle trotzdem.
 const FILLERS = idSet(
   '001', '002', '003', 'la', '004', '005', '007', '008', '009', '010', '011', '017', '020', '021', '022',
   '032', '033', '042', '044', '052', '054', '056', '075',
 );
 
 const isConnector = (w) => CONNECTORS.has(w.main);
+// Ohne klare Entsprechung in der Übersetzung wird ein Wort nicht abgefragt.
+const canAsk = (w) => !!w.passage && !w.loose;
 const isContent = (w) => !isConnector(w) && !FILLERS.has(w.main);
-
-// Bedeutungen, die sich zu nahe sind, um sie gegeneinander abzufragen
-// („vergibt“ / „verzeiht“, „tut“ / „begeht“).
-const NEAR = [
-  /vergib|vergeb|verzeih/i, /erbarm|barmherz/i, /fürcht|hütet/i, /\b(tut|tun|getan|macht|tat|begeh\w*|tuenden)\b/i, /\bwege?\b/i,
-  /gut|gerad|rechtschaff|recht verhalt|richtig|beste|treffend/i, /böse|misse|unrecht/i, /\bherrn?\b|schutzherr/i, /weiß|wiss|wusst|kennt|sieht|schau|kundig/i,
-  /begreif|bedenk|nachsinn/i, /sag|wort|verkünd|tue kund/i, /lohn|vergolten/i, /aber|sondern/i, /täusch/i, /zeichen|verse/i,
-  /erschaff|entstehen|schöpf/i, /dankbar/i, /gesandt/i, /mensch/i, /damit|auf dass/i, /hierauf|dann/i, /groß/i, /müh/i, /offen/i, /froh/i, /verloren/i, /diene/i, /leben/i, /herz/i,
-  /nicht|kein/i, /wenn/i, /dass/i, /gewiss|wahrlich|sicherlich|bereits/i, /\bvon\b/i, /(^|\s)(in|auf|über|vor|zu)(\s|,|$)/i,
-  /dies|jene|das ist/i,
-];
-const tooClose = (a, b) => a === b || NEAR.some((re) => re.test(a) && re.test(b));
 
 // Haupteintrag plus verwandte Inhaltswörter: Was sich darin überschneidet,
 // klingt ähnlich (ظُلْم / يَظْلِمُ) und taugt nicht als falsche Antwort.
@@ -114,8 +104,7 @@ export function buildExercise(verse, verses, progressMap) {
     return [...mixed.filter((w) => isKnown(w, progressMap)), ...mixed.filter((w) => !isKnown(w, progressMap))];
   };
   const content = uniqueWords(knownFirst(verse.words.filter(isContent)));
-  const others = verses.filter((v) => v !== verse).flatMap((v) => v.words);
-  const elsewhere = others.filter(isContent);
+  const elsewhere = verses.filter((v) => v !== verse).flatMap((v) => v.words).filter(isContent);
 
   // 1. Hören: Welche Wörter kommen vor?
   const heard = content.slice(0, HEAR_COUNT);
@@ -124,21 +113,15 @@ export function buildExercise(verse, verses, progressMap) {
     && !out.some((x) => related(x, w) || plainWord(x.text) === plainWord(w.text)));
   const hearing = shuffle([...heard.map((w) => ({ word: w, hit: true })), ...notHeard.map((w) => ({ word: w, hit: false }))]);
 
-  // 2. Wörter: zuerst gelernte Inhaltswörter, dann höchstens zwei gelernte
-  // Verbindungswörter, zuletzt neue. Gefragt wird in der Reihenfolge des Verses.
-  const knownContent = content.filter((w) => isKnown(w, progressMap));
-  const connectors = uniqueWords(shuffle(verse.words.filter((w) => isConnector(w) && isKnown(w, progressMap)))).slice(0, 2);
-  const fill = [...connectors, ...content.filter((w) => !isKnown(w, progressMap))];
+  // 2. Wörter, deren Stelle in der Übersetzung gesucht wird: zuerst gelernte
+  // Inhaltswörter, dann höchstens zwei gelernte Verbindungswörter, zuletzt
+  // neue. Gefragt wird in der Reihenfolge des Verses.
+  const askable = content.filter(canAsk);
+  const knownContent = askable.filter((w) => isKnown(w, progressMap));
+  const connectors = uniqueWords(shuffle(verse.words.filter((w) => isConnector(w) && canAsk(w) && isKnown(w, progressMap)))).slice(0, 2);
+  const fill = [...connectors, ...askable.filter((w) => !isKnown(w, progressMap))];
   const asked = [...knownContent.slice(0, MAX_QUESTIONS), ...fill.slice(0, Math.max(0, MIN_QUESTIONS - knownContent.length))];
-  const questions = asked
-    .sort((a, b) => verse.words.indexOf(a) - verse.words.indexOf(b))
-    .map((word) => {
-      const pool = isContent(word) ? elsewhere : others.filter(isConnector);
-      const fits = (w, out) => !related(w, word) && !tooClose(w.de, word.de) && !out.some((x) => tooClose(x.de, w.de));
-      const same = take(shuffle(verse.words.filter(isContent(word) ? isContent : isConnector)), 1, fits);
-      const rest = take(shuffle(pool), 3 - same.length, (w, out) => fits(w, [...same, ...out]));
-      return { index: verse.words.indexOf(word), options: shuffle([word, ...same, ...rest]).map((w) => w.de), answer: word.de };
-    });
+  const questions = asked.map((word) => verse.words.indexOf(word)).sort((a, b) => a - b);
 
   // 3. Sinn: Die falschen Antworten sind echte Bedeutungen anderer Verse, und
   // zwar solcher mit möglichst vielen gemeinsamen Wörtern. Erfundene Aussagen

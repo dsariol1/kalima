@@ -4,8 +4,11 @@ import { cardId, isUnlocked } from '../srs/cards.js';
 import { useT, useLang } from '../i18n/i18n.jsx';
 import { meaning } from '../i18n/content.js';
 import { shuffle } from '../utils/shuffle.js';
+import { acceptedRanges, hitsRange, similarLabels } from '../utils/passage.js';
 import { C, card, backBtn, primaryBtn, optionBtn, FONT, SPACE } from '../theme.js';
+import ExampleSentence from './ExampleSentence.jsx';
 import ProgressBar from './ProgressBar.jsx';
+import Translation, { TranslationSource } from './Translation.jsx';
 
 // Multiple-Choice-Quiz über bereits gelernte Wörter (Recognition-Karte
 // mindestens einmal bewertet). Bewusst OHNE Scheduler- und Persistenz-
@@ -20,17 +23,27 @@ const MIN_POOL = 4;
 // Distraktoren gestuft (gleiches Buch + Wortart → gleiches Buch → Rest),
 // dedupliziert auf den ANTWORTTEXT (de bzw. bare) — Synonyme über Bücher
 // hinweg dürfen nie als zwei identisch lautende Optionen auftauchen.
-function buildRound(pool, lang, recognitionOnly) {
+//
+// Quran-Wörter (mit `passage`) haben keine eigene Bedeutung, sondern eine
+// Stelle in der Übersetzung. Arabisch → Deutsch heißt dort: die Stelle im Vers
+// antippen, ohne Optionen. Als Antworttext für andere Wörter taugen sie nicht.
+function buildRound(pool, allItems, lang, recognitionOnly) {
   const targets = shuffle(pool).slice(0, Math.min(ROUND_LENGTH, pool.length));
   return targets.map((target) => {
     const direction = recognitionOnly || Math.random() < 0.5 ? 'ar2de' : 'de2ar';
+    if (direction === 'ar2de' && target.passage) return { target, direction, options: null };
     const answerText = (w) => (direction === 'ar2de' ? meaning(w, lang) : w.bare);
     // Gleich geschriebene Wörter (ما „was“ / „nicht“) wären beide richtig.
-    const rest = pool.filter((w) => w.id !== target.id && w.bare !== target.bare);
+    const fits = (w) => w.id !== target.id && w.bare !== target.bare
+      && (direction === 'de2ar' || !w.passage)
+      && !(target.passage && similarLabels(meaning(w, lang), meaning(target, lang)));
+    const rest = pool.filter(fits);
     const buckets = [
       shuffle(rest.filter((w) => w.bookId === target.bookId && w.pos === target.pos)),
       shuffle(rest.filter((w) => w.bookId === target.bookId)),
       shuffle(rest),
+      // Nur wenn der Gelernt-Pool nicht reicht: auch noch nicht gelernte Wörter.
+      shuffle(allItems.filter((w) => w.bookId === target.bookId && fits(w))),
     ];
     const distractors = [];
     const usedIds = new Set([target.id]);
@@ -67,13 +80,14 @@ export default function QuizSession({ allItems, progressMap, recognitionOnly, on
     [allItems, progressMap]
   );
 
-  const [round, setRound] = useState(() => (pool.length >= MIN_POOL ? buildRound(pool, lang, recognitionOnly) : []));
+  const [round, setRound] = useState(() => (pool.length >= MIN_POOL ? buildRound(pool, allItems, lang, recognitionOnly) : []));
   const [index, setIndex] = useState(0);
+  // Gegebene Antwort: { right, id } bei Optionen, { right, range } im Vers.
   const [selected, setSelected] = useState(null);
   const [correct, setCorrect] = useState(0);
 
   const restart = () => {
-    setRound(buildRound(pool, lang, recognitionOnly));
+    setRound(buildRound(pool, allItems, lang, recognitionOnly));
     setIndex(0);
     setSelected(null);
     setCorrect(0);
@@ -133,11 +147,13 @@ export default function QuizSession({ allItems, progressMap, recognitionOnly, on
   const isAr2De = direction === 'ar2de';
   const isLast = index === round.length - 1;
 
-  const answer = (opt) => {
+  const answer = (given) => {
     if (selected) return;
-    setSelected(opt);
-    if (opt.id === target.id) setCorrect((c) => c + 1);
+    setSelected(given);
+    if (given.right) setCorrect((c) => c + 1);
   };
+  const verse = target.passage ? target.example.translation : null;
+  const pickPassage = (range) => answer({ range, right: hitsRange(range, acceptedRanges(verse, target.passage)) });
 
   const next = () => {
     setIndex((i) => i + 1);
@@ -157,17 +173,27 @@ export default function QuizSession({ allItems, progressMap, recognitionOnly, on
           {isAr2De ? (
             <div dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arLg, lineHeight: 1.4, color: C.text }}>
               {target.ar}
+              {verse && <ExampleSentence card={target} />}
             </div>
+          ) : verse ? (
+            <Translation text={verse} passage={target.passage} style={{ margin: 0 }} />
           ) : (
             <div style={{ fontSize: FONT.xl, fontWeight: 500 }}>{meaning(target, lang)}</div>
           )}
         </div>
 
         <div style={{ fontSize: FONT.sm, color: C.text, textAlign: 'center', marginBottom: SPACE.md }}>
-          {isAr2De ? t('quiz.whatMeaning') : t('quiz.whichWord')}
+          {!isAr2De ? t(verse ? 'quiz.whichWordPassage' : 'quiz.whichWord') : t(verse ? 'quiz.tapPassage' : 'quiz.whatMeaning')}
         </div>
 
-        <div className="quiz-options-grid">
+        {!options && (
+          <Translation
+            text={verse} onPick={pickPassage} disabled={!!selected}
+            passage={selected ? target.passage : null}
+            picked={selected && !selected.right ? selected.range : null}
+          />
+        )}
+        {options && <div className="quiz-options-grid">
           {options.map((opt) => {
             const isCorrect = opt.id === target.id;
             const isPicked = selected && opt.id === selected.id;
@@ -175,7 +201,7 @@ export default function QuizSession({ allItems, progressMap, recognitionOnly, on
             return (
               <button
                 key={opt.id}
-                onClick={() => answer(opt)}
+                onClick={() => answer({ id: opt.id, right: opt.id === target.id })}
                 disabled={!!selected}
                 style={{ ...optionBtn(status), cursor: selected ? 'default' : 'pointer' }}
               >
@@ -185,18 +211,24 @@ export default function QuizSession({ allItems, progressMap, recognitionOnly, on
               </button>
             );
           })}
-        </div>
+        </div>}
 
         {/* Live-Region bleibt stehen, damit Screenreader die Auflösung vorlesen. */}
         <div aria-live="polite">
         {selected && (
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: FONT.base, fontWeight: 600, color: selected.id === target.id ? C.success : C.danger, marginBottom: SPACE.xs }}>
-              {selected.id === target.id ? t('quiz.answerCorrect') : t('quiz.answerWrong')}
+            <div style={{ fontSize: FONT.base, fontWeight: 600, color: selected.right ? C.success : C.danger, marginBottom: SPACE.xs }}>
+              {selected.right ? t('quiz.answerCorrect') : t('quiz.answerWrong')}
             </div>
-            <div style={{ fontSize: FONT.base, color: C.text, marginBottom: SPACE.md }}>
+            {verse ? (
+              <div style={{ marginBottom: SPACE.md }}>
+                {!isAr2De && <ExampleSentence card={target} />}
+                <div style={{ fontSize: FONT.xs, color: C.textSoft }}>{t('flashcard.verseRef', { ref: target.example.ref })}</div>
+                <TranslationSource />
+              </div>
+            ) : <div style={{ fontSize: FONT.base, color: C.text, marginBottom: SPACE.md }}>
               <span dir="rtl" lang="ar" style={{ fontFamily: 'Amiri, serif', fontSize: FONT.arSm }}>{target.ar}</span> = {meaning(target, lang)}
-            </div>
+            </div>}
             <button onClick={next} style={primaryBtn}>
               {isLast ? t('quiz.showResult') : t('quiz.nextQuestion')}
             </button>

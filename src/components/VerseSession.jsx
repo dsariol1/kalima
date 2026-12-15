@@ -1,19 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Headphones, Sparkles } from 'lucide-react';
-import { TRANSLATION_VERSION, quranVerses } from '../data/quranVerses.js';
+import { TRANSLATION_VERSION } from '../data/quranTranslation.js';
+import { quranVerses } from '../data/quranVerses.js';
+import { acceptedRanges, hitsRange } from '../utils/passage.js';
 import { RATING, buildExercise, dayKey, isKnown, pickVerse, plainWord } from '../utils/verseExercise.js';
 import { RECITER } from '../utils/verseAudio.js';
 import { useT } from '../i18n/i18n.jsx';
 import { C, card, backBtn, linkBtn, primaryBtn, optionBtn, FONT, SPACE } from '../theme.js';
 import ProgressBar from './ProgressBar.jsx';
+import Translation from './Translation.jsx';
 import VerseAudio from './VerseAudio.jsx';
 
-// „Vers des Tages“: ein Vers in vier Schritten. Hören ohne Text, einzelne
-// Wörter im Zusammenhang, der Sinn des ganzen Verses, dann Auflösung mit
-// Hinweis und nochmaligem Hören. Ohne Scheduler; gespeichert wird nur, wann
+// „Vers des Tages“: ein Vers in vier Schritten. Hören ohne Text, der
+// Sinn des ganzen Verses, einzelne Wörter in der Übersetzung finden, dann
+// Auflösung mit Hinweis und nochmaligem Hören. Der Sinn kommt vor den Wörtern,
+// weil dort die Übersetzung schon zu sehen ist. Ohne Scheduler; gespeichert wird nur, wann
 // ein Vers dran war und wie viel davon verstanden wurde.
 
-const STEPS = ['listen', 'words', 'sense', 'context'];
+const STEPS = ['listen', 'sense', 'words', 'context'];
 const AR = { fontFamily: 'Amiri, serif' };
 const verseByRef = (ref) => quranVerses.find((v) => v.ref === ref);
 
@@ -26,46 +30,45 @@ function MixedText({ text }) {
     : part));
 }
 
-// Der Vers Wort für Wort. Antippen zeigt die Bedeutung an dieser Stelle.
-// asked: Index des gefragten Worts, seine Bedeutung bleibt verborgen.
-// isMarked: hebt Wörter farbig hervor (gelernte Wörter am Schluss).
-function VerseText({ verse, asked = null, isMarked }) {
+// Der Vers Wort für Wort.
+// asked: Index des gefragten Worts, farbig und nicht antippbar.
+// isMarked: hebt Wörter farbig hervor (gelernte Wörter).
+// open/onOpen: Antippen markiert die Stelle in der Übersetzung, die der
+// Aufrufer darunter zeigt. Ohne onOpen ist der Vers nur zu lesen.
+function VerseText({ verse, asked = null, isMarked, open = null, onOpen }) {
   const { t } = useT();
-  const [open, setOpen] = useState(null);
-  const shown = open !== null && open !== asked ? verse.words[open] : null;
   return (
-    <div style={{ marginBottom: SPACE.lg }}>
+    <div style={{ marginBottom: onOpen ? SPACE.sm : SPACE.lg }}>
       <div dir="rtl" lang="ar" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 2 }}>
         {verse.words.map((w, i) => {
           const isAsked = i === asked;
+          const style = {
+            ...AR, fontSize: FONT.arMd, lineHeight: 1.9, minHeight: 44, padding: '0 5px', borderRadius: 8,
+            border: 'none', cursor: isAsked || !onOpen ? 'default' : 'pointer',
+            backgroundColor: isAsked || open === i ? C.goldSoft : 'transparent',
+            color: isAsked || open === i ? C.gold : isMarked?.(w) ? C.primary : C.text,
+          };
+          if (!onOpen) return <span key={i} style={style}>{w.text}</span>;
           return (
             <button
               key={i}
               type="button"
-              onClick={() => setOpen(open === i ? null : i)}
+              onClick={() => onOpen(open === i ? null : i)}
               disabled={isAsked}
               aria-pressed={isAsked ? undefined : open === i}
               aria-label={isAsked ? `${w.text}, ${t('verse.asked')}` : undefined}
-              style={{
-                ...AR, fontSize: FONT.arMd, lineHeight: 1.9, minHeight: 44, padding: '0 5px', borderRadius: 8,
-                border: 'none', cursor: isAsked ? 'default' : 'pointer',
-                backgroundColor: isAsked ? C.goldSoft : open === i ? C.primarySoft : 'transparent',
-                color: isAsked ? C.gold : isMarked?.(w) ? C.primary : C.text,
-              }}
+              style={style}
             >
               {w.text}
             </button>
           );
         })}
       </div>
-      {/* Feste Höhe, damit beim Antippen nichts springt. */}
-      <div aria-live="polite" style={{ minHeight: 28, marginTop: SPACE.xs, textAlign: 'center', fontSize: FONT.sm, color: C.textSoft, lineHeight: '28px' }}>
-        {shown ? (
-          <span style={{ color: C.text }}>
-            <span dir="rtl" lang="ar" style={{ ...AR, fontSize: FONT.arSm }}>{plainWord(shown.text)}</span> = {shown.de}
-          </span>
-        ) : t('verse.tapHint')}
-      </div>
+      {onOpen && (
+        <div aria-live="polite" style={{ minHeight: 20, marginTop: SPACE.xs, textAlign: 'center', fontSize: FONT.sm, color: C.textSoft, lineHeight: '20px' }}>
+          {open !== null && !verse.words[open].passage ? t('verse.noPassage') : t('verse.tapHint')}
+        </div>
+      )}
     </div>
   );
 }
@@ -140,49 +143,48 @@ function ListenStep({ hearing, onNext }) {
 function WordsStep({ verse, questions, progressMap, onNext }) {
   const { t } = useT();
   const [n, setN] = useState(0);
-  const [picked, setPicked] = useState(null);
-  const { index, options, answer } = questions[n];
+  const [picked, setPicked] = useState(null); // angetippter Bereich der Übersetzung
+  const [open, setOpen] = useState(null);
+  const index = questions[n];
   const word = verse.words[index];
+  const correct = picked !== null && hitsRange(picked, acceptedRanges(verse.de, word.passage));
   const next = () => {
     if (n + 1 === questions.length) { onNext(); return; }
     setN(n + 1);
     setPicked(null);
+    setOpen(null);
   };
+  const pick = (range) => {
+    setPicked(range);
+    setOpen(null);
+  };
+  const shown = open ?? (picked ? index : null);
   return (
     <>
-      <VerseText key={n} verse={verse} asked={index} />
+      <VerseText verse={verse} asked={index} open={open} onOpen={setOpen} />
       <Task>{t('verse.wordTask')}</Task>
-      <div className="quiz-options-grid">
-        {options.map((opt) => {
-          const status = picked === null ? 'idle' : opt === answer ? 'correct' : opt === picked ? 'wrong' : 'idle';
-          return (
-            <button key={opt} type="button" onClick={() => setPicked(opt)} disabled={picked !== null} style={{ ...optionBtn(status), cursor: picked === null ? 'pointer' : 'default' }}>
-              {opt}
-            </button>
-          );
-        })}
-      </div>
+      <Translation
+        text={verse.de} passage={shown === null ? null : verse.words[shown].passage}
+        onPick={pick} disabled={picked !== null} picked={picked && !correct && open === null ? picked : null}
+      />
       <div aria-live="polite">
-        {picked !== null && (
-          <Verdict correct={picked === answer}>
-            <div style={{ fontSize: FONT.base, marginTop: SPACE.xs }}>
-              <span dir="rtl" lang="ar" style={{ ...AR, fontSize: FONT.arSm }}>{plainWord(word.text)}</span> = {answer}
-            </div>
+        {picked && (
+          <Verdict correct={correct}>
             {!isKnown(word, progressMap) && <div style={{ fontSize: FONT.sm, color: C.textSoft, marginTop: 2 }}>{t('verse.wordNew')}</div>}
           </Verdict>
         )}
       </div>
-      {picked !== null && <NextButton onClick={next}>{t('verse.next')}</NextButton>}
+      {picked && <NextButton onClick={next}>{t('verse.next')}</NextButton>}
     </>
   );
 }
 
-function SenseStep({ verse, senses, onNext }) {
+function SenseStep({ verse, senses, progressMap, onNext }) {
   const { t } = useT();
   const [picked, setPicked] = useState(null);
   return (
     <>
-      <VerseText verse={verse} />
+      <VerseText verse={verse} isMarked={(w) => isKnown(w, progressMap)} />
       <Task>{t('verse.senseTask')}</Task>
       <div style={{ display: 'grid', gap: SPACE.sm, marginBottom: SPACE.lg }}>
         {senses.map((s) => {
@@ -203,16 +205,15 @@ function SenseStep({ verse, senses, onNext }) {
   );
 }
 
-// Auflösung: Vers mit gelernten Wörtern in Farbe, Bedeutung, Hinweis.
+// Auflösung: Vers mit gelernten Wörtern in Farbe, Übersetzung, Hinweis.
 function Resolution({ verse, progressMap }) {
   const { t } = useT();
+  const [open, setOpen] = useState(null);
   const anyKnown = verse.words.some((w) => isKnown(w, progressMap));
   return (
     <>
-      <VerseText verse={verse} isMarked={(w) => isKnown(w, progressMap)} />
-      <p style={{ fontFamily: 'Fraunces Variable, serif', fontSize: FONT.lg, lineHeight: 1.45, textAlign: 'center', margin: `0 0 ${SPACE.lg}px` }}>
-        {verse.de}
-      </p>
+      <VerseText verse={verse} isMarked={(w) => isKnown(w, progressMap)} open={open} onOpen={setOpen} />
+      <Translation text={verse.de} passage={open === null ? null : verse.words[open].passage} size={FONT.lg} />
       <p style={{ fontSize: FONT.base, lineHeight: 1.8, margin: `0 0 ${SPACE.lg}px`, padding: `${SPACE.md}px 14px`, borderRadius: 10, backgroundColor: C.surfaceMuted }}>
         <MixedText text={verse.note} />
       </p>
@@ -245,7 +246,7 @@ function Exercise({ verse, progressMap, onRate }) {
       <div style={{ textAlign: 'center', marginBottom: SPACE.lg }}><VerseAudio verseRef={verse.ref} /></div>
       {name === 'listen' && <ListenStep hearing={tasks.hearing} onNext={next} />}
       {name === 'words' && <WordsStep verse={verse} questions={tasks.questions} progressMap={progressMap} onNext={next} />}
-      {name === 'sense' && <SenseStep verse={verse} senses={tasks.senses} onNext={next} />}
+      {name === 'sense' && <SenseStep verse={verse} senses={tasks.senses} progressMap={progressMap} onNext={next} />}
       {name === 'context' && (
         <>
           <Resolution verse={verse} progressMap={progressMap} />
@@ -306,7 +307,7 @@ export default function VerseSession({ progressMap, log, pick, onPick, onDone, o
               <div style={{ fontSize: FONT.sm, color: C.textSoft, marginTop: 2 }}>{tn('verse.count', total)}</div>
               <div style={{ marginBottom: SPACE.lg }}><VerseAudio key={verse.ref} verseRef={verse.ref} /></div>
             </div>
-            <Resolution verse={verse} progressMap={progressMap} />
+            <Resolution key={verse.ref} verse={verse} progressMap={progressMap} />
             <NextButton onClick={onExit}>{t('quiz.toHome')}</NextButton>
             <button type="button" onClick={another} style={{ ...linkBtn, display: 'flex', margin: `${SPACE.xs}px auto 0` }}>
               {t('verse.another')}

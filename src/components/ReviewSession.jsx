@@ -33,11 +33,18 @@ export default function ReviewSession({ scope, scopeLabel, exitLabel, doneLabel,
 
   // Steht im Buch ein anderes Wort, das in der gewählten Anzeige gleich
   // aussieht? Dann braucht die Vorderseite Kontext (siehe RecognitionCard).
+  // Beim Produzieren zählt stattdessen die deutsche Seite: „nicht“ steht in der
+  // Übersetzung für لا, لَم, لَن und ما.
   const ambiguous = useMemo(() => {
     if (!current) return false;
+    if (direction === 'production') {
+      if (!current.passage) return false;
+      const label = current.de.toLowerCase();
+      return scopeVocab.some((v) => v.id !== current.id && v.passage && v.de.toLowerCase() === label);
+    }
     const shown = (v) => (harakat ? v.ar : v.bare);
     return scopeVocab.some((v) => v.id !== current.id && shown(v) === shown(current));
-  }, [current, scopeVocab, harakat]);
+  }, [current, direction, scopeVocab, harakat]);
 
   // Anki-Konvention: Leertaste deckt auf, 1/2 bewerten. Nur bei der
   // Erkennen-Richtung — bei Produzieren tippt man in ein fokussiertes
