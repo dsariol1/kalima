@@ -49,8 +49,8 @@ export const BOOK_META = [
     subtitle: 'حسب التكرار',
     titleDe: 'Quran Top 500 — nach Häufigkeit',
     titleEn: 'Quran Top 500 — by frequency',
-    descDe: 'Die 504 häufigsten Wörter des Quran in 8 Wochenkapiteln, mit Beispielvers.',
-    descEn: 'The 504 most frequent words of the Quran in 8 weekly chapters, with an example verse.',
+    descDe: 'Die 506 häufigsten Wörter des Quran in 8 Wochenkapiteln, mit Beispielvers.',
+    descEn: 'The 506 most frequent words of the Quran in 8 weekly chapters, with an example verse.',
     level: 'A1',
     accent: 'var(--book-quran-top500)',
     // Lernplan: ein Kapitel pro Woche ab diesem Tag (lokales Datum).

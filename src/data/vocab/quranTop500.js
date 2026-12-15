@@ -1,5 +1,6 @@
-// "Quran Top 500" — die 504 häufigsten Wörter des Quran, streng nach
-// Häufigkeit, in 8 Wochenkapiteln à 63 Wörter (Lernplan bis Ramadan).
+// "Quran Top 500" — die 506 häufigsten Wörter des Quran, streng nach
+// Häufigkeit, in 8 Wochenkapiteln à 63 Wörter, Woche 1 mit 65
+// (Lernplan bis Ramadan).
 //
 // Quelle der Zählung: Quranic Arabic Corpus (Morphologie, nach Lemma).
 // Bedeutungen selbst formuliert (Sprachfakten). Das Beispiel ist jeweils ein
@@ -7,7 +8,13 @@
 // Lehrbuchtext. Die Reihenfolge im Array ist die Lernreihenfolge: neue Karten
 // werden in genau dieser Folge eingeführt.
 //
-// Tupel: [Woche, Arabisch, Umschrift, Deutsch, Häufigkeit, Sure:Vers, Versausschnitt]
+// Tupel: [Woche, Arabisch, Umschrift, Deutsch, Häufigkeit, Sure:Vers, Versausschnitt, ID?]
+//
+// An der ID hängt der Lernstand. Ohne eigene ID zählt die Position unter den
+// Zeilen ohne ID. Eine später eingefügte Zeile braucht deshalb immer eine
+// eigene ID, sonst verschiebt sich der Lernstand aller folgenden Wörter.
+// Die getrennten Paare li-/la- und ḏālika/hāḏā tragen je die gemeinsame
+// Häufigkeit des Paars.
 
 const HARAKAT = /[\u064B-\u0652\u0670\u0640]/g;
 const stripHarakat = (s) => s.replace(HARAKAT, '');
@@ -15,7 +22,8 @@ const stripHarakat = (s) => s.replace(HARAKAT, '');
 const ROWS = [
   [1, "و", "wa", "und", 9594, "1:5", "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ"],
   [1, "ـُوا / ـُونَ", "-ū / -ūna", "Verbendung: sie / ihr (Plural)", 6551, "103:3", "إِلَّا ٱلَّذِينَ ءَامَنُوا۟ وَعَمِلُوا۟ ٱلصَّٰلِحَٰتِ وَتَوَاصَوْا۟ بِٱلْحَقِّ"],
-  [1, "لِـ / لَـ", "li- / la-", "für, zu; (la-) wahrlich", 4380, "1:2", "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ"],
+  [1, "لِـ", "li-", "für, zu", 4380, "1:2", "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ"],
+  [1, "لَـ", "la-", "wahrlich (vorangestellt)", 4380, "103:2", "إِنَّ ٱلْإِنسَٰنَ لَفِى خُسْرٍ", "qt500-la"],
   [1, "هُمْ / ـهُمْ", "hum / -hum", "sie (Pl.) / ihnen, ihr(e)", 3897, "1:7", "صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا"],
   [1, "هُوَ / ـهُ", "huwa / -hu", "er / ihn, sein", 3845, "112:1", "قُلْ هُوَ ٱللَّهُ أَحَدٌ"],
   [1, "مِن", "min", "von, aus", 3226, "113:2", "مِن شَرِّ مَا خَلَقَ"],
@@ -35,7 +43,8 @@ const ROWS = [
   [1, "أَنا / ـي، ـنِي", "anā / -ī, -nī", "ich / mein, mich", 1385, "109:4", "وَلَآ أَنَا۠ عَابِدٌ مَّا عَبَدتُّمْ"],
   [1, "كانَ", "kāna", "sein, gewesen sein", 1358, "112:4", "وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ"],
   [1, "هِيَ / ـها", "hiya / -hā", "sie (Sg.) / sie, ihr(e)", 1251, "97:4", "تَنَزَّلُ ٱلْمَلَٰٓئِكَةُ وَٱلرُّوحُ فِيهَا بِإِذْنِ رَبِّهِم مِّن كُلِّ"],
-  [1, "هٰذا / ذٰلِكَ", "hāḏā / ḏālika", "dieser / jener", 1058, "107:2", "فَذَٰلِكَ ٱلَّذِى يَدُعُّ ٱلْيَتِيمَ"],
+  [1, "ذٰلِكَ", "ḏālika", "jener, jenes", 1058, "107:2", "فَذَٰلِكَ ٱلَّذِى يَدُعُّ ٱلْيَتِيمَ"],
+  [1, "هٰذا", "hāḏā", "dieser, dieses", 1058, "106:3", "فَلْيَعْبُدُوا۟ رَبَّ هَٰذَا ٱلْبَيْتِ", "qt500-hadha"],
   [1, "رَبّ", "rabb", "Herr", 975, "1:2", "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ"],
   [1, "ما", "mā", "nicht (Verneinung)", 973, "111:2", "مَآ أَغْنَىٰ عَنْهُ مَالُهُۥ وَمَا"],
   [1, "مَن", "man", "wer; derjenige, der", 871, "101:6", "فَأَمَّا مَن ثَقُلَتْ مَوَٰزِينُهُۥ"],
@@ -519,8 +528,10 @@ const ROWS = [
   [8, "أَعَدَّ", "aʿadda", "bereiten", 20, "2:24", "ٱلَّتِى وَقُودُهَا ٱلنَّاسُ وَٱلْحِجَارَةُ أُعِدَّتْ لِلْكَٰفِرِينَ"],
 ];
 
-export const quranTop500 = ROWS.map(([week, ar, translit, de, freq, ref, verse], i) => ({
-  id: `qt500-${String(i + 1).padStart(3, '0')}`,
+let position = 0;
+
+export const quranTop500 = ROWS.map(([week, ar, translit, de, freq, ref, verse, id]) => ({
+  id: id ?? `qt500-${String(++position).padStart(3, '0')}`,
   bookId: 'quran-top500',
   unit: `woche-${week}`,
   unitDe: `Woche ${week}`,
