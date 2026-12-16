@@ -3,6 +3,8 @@
 // skill of writing the word, not a romanized shortcut. Pure + framework-free
 // — same spirit as interval.js.
 
+import { verseForms } from './verseForms.js';
+
 // Harakat (U+064B–U+0652), superscript alef (U+0670) and tatweel (U+0640).
 const ARABIC_MARKS = /[ً-ْٰـ]/g;
 
@@ -41,5 +43,7 @@ function variants(s) {
 export function checkAnswer(input, card) {
   const ar = normArabic((input || '').trim());
   if (!ar) return false;
-  return [...variants(card.bare), ...variants(card.ar)].some((v) => sameWord(ar, v));
+  // The prompt of a Quran card asks for the form in the verse ("Sag" = قُلْ), so
+  // that form counts as well as the dictionary form on the card (قالَ).
+  return [...variants(card.bare), ...variants(card.ar), ...verseForms(card)].some((v) => sameWord(ar, v));
 }
